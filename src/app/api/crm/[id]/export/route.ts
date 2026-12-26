@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUser } from "@/lib/auth";
+import { getUser, roleFor } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { decryptField } from "@/lib/crypto";
 import { getCrm } from "@/lib/crm";
@@ -9,7 +9,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   const user = await getUser();
   const crm = getCrm(id);
-  if (!user || !crm || crm.ownerId !== user.id) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  if (!user || !crm || roleFor(crm, user) !== "owner") return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const out = {
     crm: { id: crm.id, name: crm.name, exportedAt: new Date().toISOString(), exportedBy: user.email },
     schema: crm.published ?? crm.schema,

@@ -9,6 +9,9 @@ import {
 import { audit } from "@/lib/audit";
 import { appUrl, isDev, sendMail } from "@/lib/mail";
 import { sendVerification } from "@/lib/account";
+import { endSuperAdmin, superAdminEmail } from "@/lib/admin-token";
+import { nextAttempt, pruneAttempts } from "@/lib/jobs-core";
+import { matchRecoveryCode } from "@/lib/recovery";
 import type { User } from "@/lib/types";
 
 /** ok: success line. devLink: only in development when email isn't configured, so the flow can be finished locally. */
@@ -16,9 +19,11 @@ export type FormState = { error?: string; ok?: string; devLink?: string } | unde
 
 const safeNext = (n: FormDataEntryValue | null) => {
   const s = typeof n === "string" ? n : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/app";
+  // Browsers read "/\\" like "//", which would lead to another site.
+  return s.startsWith("/") && !/^\/[/\\]/.test(s) && !/[\r\n\t]/.test(s) ? s : "/app";
 };
 
+const SIGNUPS_PER_NETWORK = 20;
 const Password = z.string().min(10, "Use at least 10 characters").max(200);
 
 const SignupZ = z.object({
@@ -31,9 +36,22 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const parsed = SignupZ.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { name, email, password } = parsed.data;
+  // Up to 20 new accounts per network every 15 minutes: enough for a team, not for a bot.
+  const key = `signup|${await clientIp()}`;
+  const tries = read().throttle?.[key];
+  if (tries && tries.n >= SIGNUPS_PER_NETWORK && tries.until > Date.now()) return { error: "Too many new accounts from your network. Try again in 15 minutes." };
   if (read().users.some((u) => u.email === email)) return { error: "An account with this email already exists. Sign in instead." };
   const user: User = { id: id("usr_"), email, name, passwordHash: hashPassword(password), mfaEnabled: false, emailVerified: false, createdAt: now() };
-  await mutate((db) => void db.users.push(user));
+  const taken = await mutate((db) => {
+    // Checked again here: two sign-ups for one address could arrive together.
+    if (db.users.some((u) => u.email === email)) return true;
+    db.users.push(user);
+    db.throttle ??= {};
+    pruneAttempts(db.throttle);
+    db.throttle[key] = nextAttempt(db.throttle[key]);
+    return false;
+  });
+  if (taken) return { error: "An account with this email already exists. Sign in instead." };
   await createSession(user.id, true);
   await audit(null, email, "account.created");
   await sendVerification(user);
@@ -68,20 +86,35 @@ export async function verifyMfa(_: FormState, fd: FormData): Promise<FormState> 
   if (!s) redirect("/login");
   const key = `mfa|${s.user.id}`;
   if (throttled(key)) return { error: "Too many attempts. Wait 15 minutes and try again." };
-  if (!s.user.mfaSecret || !verifyTotp(s.user.mfaSecret, String(fd.get("code") || ""))) {
+  const code = String(fd.get("code") || "");
+  const recovery = matchRecoveryCode(s.user.id, s.user.recoveryCodes, code);
+  if (!recovery && (!s.user.mfaSecret || !verifyTotp(s.user.mfaSecret, code))) {
     await recordFailure(key);
-    return { error: "That code didn't work. Check your authenticator app and try again." };
+    return { error: "That code didn't work. Check your authenticator app, or use one of your recovery codes." };
   }
   await clearFailures(key);
-  await mutate((db) => {
+  const ok = await mutate((db) => {
+    if (recovery) {
+      // Each recovery code works once.
+      const u = db.users.find((x) => x.id === s.user.id);
+      if (!u?.recoveryCodes?.includes(recovery)) return false;
+      u.recoveryCodes = u.recoveryCodes.filter((h) => h !== recovery);
+    }
     const ses = db.sessions.find((x) => x.id === s.session.id);
     if (ses) ses.mfaPassed = true;
+    return true;
   });
-  await audit(null, s.user.email, "login.success", undefined, { mfa: true });
+  if (!ok) return { error: "That recovery code was already used. Try another one." };
+  await audit(null, s.user.email, "login.success", undefined, { mfa: true, ...(recovery && { recoveryCode: true }) });
   redirect(safeNext(fd.get("next")));
 }
 
 export async function logout() {
+  // In super admin mode "Sign out" leaves that mode and goes back to the console.
+  if (await superAdminEmail()) {
+    await endSuperAdmin();
+    redirect("/admin/crms");
+  }
   await destroySession();
   redirect("/");
 }

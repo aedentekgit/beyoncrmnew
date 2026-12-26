@@ -43,7 +43,7 @@ export function MetricBand({ metrics }: { metrics: Metric[] }) {
           <>
             <div className="text-[13px] text-[#5b647a]">{m.label}</div>
             <div className="mt-2 text-[30px] leading-none font-semibold tracking-[-0.03em] tabular-nums text-[#0f1730]">{m.value}</div>
-            {m.detail && <div className="mt-2.5 text-[12.5px] text-[#7a8399] leading-snug">{m.detail}</div>}
+            {m.detail && <div className="mt-2.5 text-[12.5px] text-[#667085] leading-snug">{m.detail}</div>}
           </>
         );
         return m.href
@@ -60,7 +60,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
     <div className="rounded-2xl bg-white border border-[#e3e7ef] shadow-[0_1px_2px_rgba(15,23,48,.04)] p-5">
       <div className="text-[13px] text-[#5b647a]">{label}</div>
       <div className="text-[26px] leading-none font-semibold tracking-[-0.03em] mt-2 tabular-nums text-[#0f1730]">{value}</div>
-      {hint && <div className="text-[12.5px] text-[#7a8399] mt-2.5">{hint}</div>}
+      {hint && <div className="text-[12.5px] text-[#667085] mt-2.5">{hint}</div>}
     </div>
   );
 }
@@ -131,7 +131,7 @@ export function Pagination({ path, params, page, pages, size, total, noun }: {
         {step(1, "First page", "«", page > 1)}
         {step(page - 1, "Previous page", "‹", page > 1)}
         {pageList(page, pages).map((p, i) => p === "…"
-          ? <span key={`gap${i}`} className="h-9 min-w-9 grid place-items-center text-[#8a93a8]">…</span>
+          ? <span key={`gap${i}`} className="h-9 min-w-9 grid place-items-center text-[#667085]">…</span>
           : <Link key={p} href={href({ page: p === 1 ? undefined : String(p) })} aria-current={p === page ? "page" : undefined}
               className={clsx(btn, p === page ? "bg-[#0f1730] border-[#0f1730] text-white font-medium" : on)}>{p}</Link>)}
         {step(page + 1, "Next page", "›", page < pages)}

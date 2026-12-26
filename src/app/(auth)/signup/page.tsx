@@ -14,7 +14,7 @@ export default async function Signup({ searchParams }: { searchParams: Promise<{
         { name: "name", label: "Your name", autoComplete: "name", placeholder: "Priya Sharma" },
         { name: "email", label: "Work email", type: "email", autoComplete: "email", placeholder: "you@company.com" },
         { name: "password", label: "Password", type: "password", autoComplete: "new-password", placeholder: "At least 10 characters" },
-      ]} />
+      ]} aside={<p className="text-[12.5px] text-muted">By creating an account you accept the <Link href="/terms" className="underline underline-offset-2">terms</Link> and <Link href="/privacy" className="underline underline-offset-2">privacy policy</Link>.</p>} />
       <p className="text-sm text-muted mt-6">Already have an account? <Link href="/login" className="text-brand font-medium">Sign in</Link></p>
     </>
   );

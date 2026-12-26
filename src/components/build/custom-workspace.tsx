@@ -156,7 +156,7 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
           </div>
         </nav>
 
-        <main className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1")}>
+        <main id="main" className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1")}>
           <div className="lg:hidden flex gap-1 p-2 border-b border-line">
             {([["chat", "Chat", MessageSquare], ["preview", "Preview", Eye]] as const).map(([p, l, I]) => (
               <button key={p} type="button" onClick={() => setView(p)}

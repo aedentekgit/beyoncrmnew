@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { requireCrmOwner } from "@/lib/auth";
 import { PLATFORM_DOMAIN } from "@/lib/crm";
-import { plan } from "@/lib/plans";
+import { isOnline, plan } from "@/lib/plans";
 import { codeStudioOn, totalumEnabled } from "@/lib/totalum";
 import { Badge, buttonClass } from "@/components/ui";
 import { CrmTabs } from "@/components/crm-tabs";
@@ -19,6 +19,11 @@ export default async function CrmLayout({ children, params }: { children: React.
           This CRM is suspended, so your team can&rsquo;t open it. Contact BeyonCRM support to restore it.
         </div>
       )}
+      {!crm.suspended && crm.status === "live" && !isOnline(crm) && (
+        <div role="status" className="bg-amber-soft text-[#6b4700] border-b border-amber/25 text-[13.5px] text-center px-4 py-2.5">
+          This CRM is offline for your team because its paid plan ended. Nothing was deleted. <Link href={`/app/crm/${crm.id}/billing?need=publish`} className="font-medium underline underline-offset-2">Pick a plan</Link> to bring it back.
+        </div>
+      )}
       <div className="border-b border-line bg-[radial-gradient(ellipse_60%_120%_at_50%_0%,#ecf0ff_0%,rgba(255,255,255,0)_75%)]">
         <div className="page-w pt-6 pb-4">
           <nav className="flex items-center gap-1 text-[13px] text-muted mb-4">
@@ -33,7 +38,7 @@ export default async function CrmLayout({ children, params }: { children: React.
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-[24px] sm:text-[28px] leading-tight font-bold tracking-[-0.03em] text-[#0e1446] truncate">{crm.name}</h1>
-                {crm.status === "live" ? <Badge tone="mint">● Live</Badge> : <Badge tone="amber">Draft</Badge>}
+                {isOnline(crm) ? <Badge tone="mint">● Live</Badge> : crm.status === "live" ? <Badge tone="amber">Offline</Badge> : <Badge tone="amber">Draft</Badge>}
                 <Badge tone="brand">{plan(crm.plan).name}</Badge>
               </div>
               <a href={`https://${host}`} target="_blank" rel="noreferrer" className="text-[13px] font-mono text-muted hover:text-brand">{host}</a>

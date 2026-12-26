@@ -48,7 +48,7 @@ export function AdminFilters({ path, values, search, fields, sort }: {
       <div className="flex flex-wrap items-end gap-2.5">
         <label className="relative flex-1 min-w-[240px]">
           <span className="sr-only">Search</span>
-          <Search className="size-4 absolute left-3 top-3 text-[#8a93a8]" />
+          <Search className="size-4 absolute left-3 top-3 text-[#667085]" />
           <input name="q" type="search" defaultValue={values.q} placeholder={search} className={clsx(control, "w-full pl-9")} />
         </label>
         {fields.map((f) => f.kind === "select" ? (
@@ -63,7 +63,7 @@ export function AdminFilters({ path, values, search, fields, sort }: {
             <legend className="text-[12px] text-[#5b647a] px-0.5 mb-1">{f.label}</legend>
             <div className="flex items-center gap-1.5">
               <input type="date" name={f.from} defaultValue={values[f.from]} aria-label={`${f.label} from`} className={clsx(control, "w-[150px]", values[f.from] && "border-[#3355ff] bg-[#f5f7ff]")} />
-              <span className="text-[#8a93a8] text-sm">to</span>
+              <span className="text-[#667085] text-sm">to</span>
               <input type="date" name={f.to} defaultValue={values[f.to]} aria-label={`${f.label} to`} className={clsx(control, "w-[150px]", values[f.to] && "border-[#3355ff] bg-[#f5f7ff]")} />
             </div>
           </fieldset>

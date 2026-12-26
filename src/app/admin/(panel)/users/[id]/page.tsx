@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, Fingerprint, LogOut, RotateCcw } from "lucide-react";
+import { ArrowLeft, Ban, Fingerprint, LogOut, MailCheck, RotateCcw, Trash2 } from "lucide-react";
 import { adminLocale, requireAdmin } from "@/lib/admin";
 import { read } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Badge, Notice } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/form";
 import { AdminHeader } from "@/components/admin-ui";
-import { resetUserMfa, signOutUser, suspendUser, unsuspendUser } from "@/app/admin/actions";
+import { confirmUserEmail, deleteUserAccount, resetUserMfa, sendPasswordLink, signOutUser, suspendUser, unsuspendUser, updateUserAccount } from "@/app/admin/actions";
 
 export const metadata = { title: "User" };
 
-export default async function UserDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function UserDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ problem?: string }> }) {
   const { id } = await params;
+  const { problem } = await searchParams;
   await requireAdmin(`/admin/users/${id}`);
   const db = read();
   const u = db.users.find((x) => x.id === id);
@@ -30,6 +31,7 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
       <AdminHeader eyebrow="Account" title={u.name} description={<>{u.email} · signed up {formatDate(u.createdAt, loc)}</>}
         actions={<div className="flex gap-1.5">{u.suspended ? <Badge tone="coral">Suspended</Badge> : <Badge tone="mint">Active</Badge>}</div>} />
 
+      {problem === "subscription" && <div className="mb-6"><Notice tone="coral">One of their subscriptions couldn&rsquo;t be cancelled at the payment provider, so nothing was deleted. Try again in a minute, or cancel it in Paddle or Stripe first.</Notice></div>}
       {u.suspended && (
         <div className="mb-6">
           <Notice tone="coral">
@@ -80,8 +82,21 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
             <div className="flex justify-between"><span className="text-muted">Active sessions</span><span className="tabular-nums">{sessions.length}</span></div>
           </section>
 
+            <section className="card p-5">
+              <div className="font-semibold mb-3">Details</div>
+              <ActionForm action={updateUserAccount.bind(null, u.id)} submit="Save details" variant="secondary">
+                <div><label className="label" htmlFor="u-name">Name</label><input id="u-name" name="name" defaultValue={u.name} required minLength={2} maxLength={80} className="field" /></div>
+                <div><label className="label" htmlFor="u-email">Email</label><input id="u-email" name="email" type="email" defaultValue={u.email} required className="field" /></div>
+              </ActionForm>
+            </section>
             <section className="card p-5 space-y-4">
               <div className="font-semibold">Actions</div>
+              {u.emailVerified === false && (
+                <form action={confirmUserEmail.bind(null, u.id)}>
+                  <Submit confirm={{ title: `Mark ${u.email} as confirmed?`, body: "Only do this when you know the address really is theirs, e.g. they wrote to you from it. It lets them into every CRM that address is invited to.", confirmLabel: "Mark as confirmed", tone: "default" }}><MailCheck className="size-3.5" /> Mark email as confirmed</Submit>
+                </form>
+              )}
+              <ActionForm action={sendPasswordLink.bind(null, u.id)} submit="Send a password link" variant="secondary" />
               {sessions.length > 0 && (
                 <form action={signOutUser.bind(null, u.id)}>
                   <Submit confirm={{ title: `Sign ${u.name} out everywhere?`, body: "Every device they're signed in on will need to sign in again.", confirmLabel: "Sign out" }}><LogOut className="size-3.5" /> Sign out everywhere</Submit>
@@ -105,6 +120,9 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
                   </div>
                 </ActionForm>
               )}
+              <form action={deleteUserAccount.bind(null, u.id)}>
+                <Submit variant="danger" confirm={{ title: `Delete ${u.email}?`, body: owned.length ? `This deletes their account and the ${owned.length} CRM${owned.length === 1 ? "" : "s"} they own (${owned.map((c) => c.name).join(", ")}), with every record and file, and cancels their subscriptions. It can't be undone.` : "This deletes their account and removes them from every team. It can't be undone.", confirmLabel: "Delete account" }}><Trash2 className="size-3.5" /> Delete account</Submit>
+              </form>
             </section>
         </aside>
       </div>

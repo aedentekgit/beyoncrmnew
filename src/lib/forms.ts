@@ -1,6 +1,7 @@
 import "server-only";
 import { read } from "./db";
 import { liveSchema } from "./crm";
+import { isOnline } from "./plans";
 import type { Crm, Field, Module, WebForm } from "./types";
 
 /** Field types a public form can ask for (no links to records or teammates: those would expose CRM data). */
@@ -20,4 +21,4 @@ export function findForm(formId: string): { crm: Crm; form: WebForm; mod: Module
 }
 
 /** A form accepts entries only while it's on and its CRM is live and not suspended. */
-export const formOpen = (crm: Crm, form: WebForm) => form.enabled && crm.status === "live" && !crm.suspended;
+export const formOpen = (crm: Crm, form: WebForm) => form.enabled && isOnline(crm) && !crm.suspended;

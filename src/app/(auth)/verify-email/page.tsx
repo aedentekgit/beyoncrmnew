@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { consumeTokenData } from "@/lib/auth";
 import { mutate } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { changeUserEmail } from "@/lib/saas-core";
 
 export const metadata = { title: "Confirm your new email" };
 export const dynamic = "force-dynamic";
@@ -16,24 +17,7 @@ export default async function VerifyEmail({ searchParams }: { searchParams: Prom
   const t = await consumeTokenData(token, "email");
   const result = t?.data
     ? await mutate((db) => {
-        const next = t.data!.toLowerCase();
-        const u = db.users.find((x) => x.id === t.userId);
-        if (!u) return { error: "This account no longer exists." };
-        if (db.users.some((x) => x.email === next && x.id !== u.id)) return { error: "Another account started using that email in the meantime." };
-        const old = u.email;
-        const lo = old.toLowerCase();
-        u.email = next;
-        u.emailVerified = true;
-        for (const c of db.crms) for (const m of c.members) if (m.email.toLowerCase() === lo) m.email = next;
-        for (const list of Object.values(db.activities)) for (const a of list) {
-          if (a.by === old) a.by = next;
-          if (a.assignee === lo) a.assignee = next;
-        }
-        for (const f of db.files) if (f.by === old) f.by = next;
-        for (const v of db.views) if (v.by === old) v.by = next;
-        for (const n of db.notifications) if (n.email === lo) n.email = next;
-        for (const mods of Object.values(db.records)) for (const recs of Object.values(mods)) for (const r of recs) if (r.createdBy === old) r.createdBy = next;
-        return { old, next };
+        return changeUserEmail(db, t.userId, t.data!);
       })
     : { error: "This link has expired or was already used." };
 

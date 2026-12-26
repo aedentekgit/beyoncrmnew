@@ -7,6 +7,7 @@ import { plan } from "@/lib/plans";
 import type { Access } from "@/lib/runtime";
 import { Icon } from "./icon";
 import { CrmMark, logoUrl } from "./crm-mark";
+import { SuperAdminBar } from "./super-admin-bar";
 import { logout } from "@/app/(auth)/actions";
 
 /** Branding shows on Free; paid plans choose (default hidden). */
@@ -19,6 +20,8 @@ export function RuntimeShell({ a, active, children }: { a: Extract<Access, { ok:
   const unread = read().notifications.filter((n) => n.crmId === crm.id && n.email === me && !n.read).length;
   const item = (on: boolean) => clsx("flex items-center gap-2.5 px-2.5 h-9 rounded-lg whitespace-nowrap", on ? "bg-white/10 text-white" : "hover:bg-white/5");
   return (
+    <>
+    {user.superAdmin && <SuperAdminBar crmId={crm.id} />}
     <div className="min-h-screen md:grid md:grid-cols-[232px_1fr]" style={{ ["--crm" as string]: crm.color }}>
       <aside className="bg-[#0d0f15] text-white/70 md:sticky md:top-0 md:h-screen flex md:flex-col">
         <div className="h-14 md:h-16 px-4 flex items-center gap-2.5 text-white font-semibold tracking-tight shrink-0">
@@ -50,13 +53,14 @@ export function RuntimeShell({ a, active, children }: { a: Extract<Access, { ok:
         </nav>
         <div className="p-3 border-white/10 md:border-t text-[13px] max-md:hidden">
           <div className="px-2 text-white/85 truncate">{user.email}</div>
-          <div className="px-2 text-white/40 capitalize flex items-center gap-1.5">{role}{user.mfaEnabled && <><span>·</span><Lock className="size-3" /> MFA</>}</div>
-          <form action={logout}><button className="mt-2 px-2 text-white/50 hover:text-white cursor-pointer">Sign out</button></form>
-          {showsBranding(crm) && <div className="mt-3 px-2 text-[11px] text-white/30">Built with BeyonCRM{crm.plan === "free" ? ` · ${plan(crm.plan).name}` : ""}</div>}
+          <div className="px-2 text-white/60 capitalize flex items-center gap-1.5">{role}{user.mfaEnabled && <><span>·</span><Lock className="size-3" /> MFA</>}</div>
+          <form action={logout}><button className="mt-2 px-2 text-white/70 hover:text-white cursor-pointer">{user.superAdmin ? "Exit super admin" : "Sign out"}</button></form>
+          {showsBranding(crm) && <div className="mt-3 px-2 text-[11px] text-white/60">Built with BeyonCRM{crm.plan === "free" ? ` · ${plan(crm.plan).name}` : ""}</div>}
         </div>
       </aside>
-      <main className="min-w-0 bg-paper">{children}</main>
+      <main id="main" className="min-w-0 bg-paper">{children}</main>
     </div>
+    </>
   );
 }
 
@@ -67,18 +71,21 @@ export function Blocked({ reason, name }: { reason: string; name?: string }) {
     mfa: ["Two-factor required", "The owner requires two-factor sign-in. Set it up in your BeyonCRM account, then come back."],
     no_access: ["You don't have access", "Ask the CRM owner to add your email to the team."],
     not_live: ["Not published yet", "The owner hasn't published this CRM. Check back soon."],
+    offline: ["This CRM is offline", "Its paid plan has ended. Nothing was deleted: it opens again as soon as the owner picks a plan in BeyonCRM."],
+    unverified: ["Confirm your email first", "You're invited to this CRM, but we need to know this email is yours. Open the private link from your invite, or the confirmation link we emailed you."],
     suspended: ["This CRM is unavailable", "It has been suspended. The owner can contact BeyonCRM support to restore it."],
   };
   const [t, b] = copy[reason] ?? copy.not_found;
   return (
-    <div className="min-h-screen grid place-items-center bg-paper px-4">
+    <main id="main" className="min-h-screen grid place-items-center bg-paper px-4">
       <div className="card p-10 max-w-md text-center">
         <ShieldAlert className="size-8 mx-auto text-ink-2" />
         <h1 className="mt-4 text-xl font-semibold">{t}</h1>
         {name && <div className="text-sm text-faint mt-1">{name}</div>}
         <p className="text-muted mt-2 text-sm">{b}</p>
+        {reason === "unverified" && <a href="/app" className="inline-block mt-5 text-brand font-medium text-sm">Send a new confirmation email →</a>}
         {reason === "mfa" && <a href="/app/settings/security" className="inline-block mt-5 text-brand font-medium text-sm">Set up two-factor →</a>}
       </div>
-    </div>
+    </main>
   );
 }

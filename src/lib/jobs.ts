@@ -1,13 +1,12 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
-import { DATA_DIR, DB_FILE, mutate, read } from "./db";
+import { dailyBackup } from "./backups";
+import { mutate, read } from "./db";
 import { notify } from "./notify";
 import { applyRetention } from "./retention";
 import { runQueue } from "./automations";
 import { crmLocale, recordTitle } from "./crm";
 import { formatDay, todayIn } from "./format";
-import { backupName, backupsToPrune, dueReminders } from "./jobs-core";
+import { dueReminders } from "./jobs-core";
 
 /**
  * Background jobs, started once per server process from src/instrumentation.ts:
@@ -15,8 +14,6 @@ import { backupName, backupsToPrune, dueReminders } from "./jobs-core";
  * Set BEYONCRM_JOBS=off to disable them (for example on a second replica).
  */
 const HOUR = 3_600_000;
-const BACKUP_DIR = path.join(DATA_DIR, "backups");
-const KEEP_BACKUPS = Number(process.env.BEYONCRM_BACKUP_KEEP) || 14;
 
 const g = globalThis as unknown as { __bcrmJobs?: boolean };
 
@@ -31,21 +28,9 @@ export function startJobs() {
 }
 
 export async function runJobs() {
-  backup();
+  try { dailyBackup(); } catch (e) { console.error("[jobs] backup", e); }
   await remindDueTasks();
   for (const crm of read().crms) await applyRetention(crm).catch((e) => console.error("[jobs] retention", crm.id, e));
-}
-
-/** One snapshot per day in DATA_DIR/backups, keeping the newest KEEP_BACKUPS. */
-export function backup() {
-  if (!fs.existsSync(DB_FILE)) return;
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  const dest = path.join(BACKUP_DIR, backupName());
-  if (!fs.existsSync(dest)) {
-    fs.copyFileSync(DB_FILE, `${dest}.tmp`);
-    fs.renameSync(`${dest}.tmp`, dest);
-  }
-  for (const old of backupsToPrune(fs.readdirSync(BACKUP_DIR), KEEP_BACKUPS)) fs.rmSync(path.join(BACKUP_DIR, old), { force: true });
 }
 
 /** Tells assignees about tasks that are due today or overdue, once per due date. */

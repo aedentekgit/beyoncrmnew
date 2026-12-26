@@ -111,8 +111,8 @@ export default async function Integrations() {
                         </div>
                       </div>
                       <p className="mt-4 text-[13.5px] leading-relaxed text-[#3b455e]">{g.what}</p>
-                      <div className="mt-4 text-[12.5px] leading-relaxed text-[#7a8399]">
-                        <span className="block text-[11px] font-semibold uppercase tracking-[.08em] text-[#8a93a8] mb-1">Where to get it</span>
+                      <div className="mt-4 text-[12.5px] leading-relaxed text-[#667085]">
+                        <span className="block text-[11px] font-semibold uppercase tracking-[.08em] text-[#667085] mb-1">Where to get it</span>
                         {g.where}
                       </div>
                       {g.link && (
@@ -157,14 +157,14 @@ export default async function Integrations() {
                           <details className="group rounded-xl border border-[#e3e7ef] bg-[#f7f8fb] text-[13px] text-[#3b455e]">
                             <summary className="flex items-center gap-2 px-4 py-3 cursor-pointer list-none font-medium text-[#0f1730] [&::-webkit-details-marker]:hidden">
                               Three settings to make in Paddle
-                              <ChevronDown className="ml-auto size-4 text-[#8a93a8] transition-transform group-open:rotate-180" />
+                              <ChevronDown className="ml-auto size-4 text-[#667085] transition-transform group-open:rotate-180" />
                             </summary>
                             <div className="px-4 pb-4 space-y-3 border-t border-[#e3e7ef] pt-3">
                               <p><b className="font-medium">1. Default payment link</b> (Checkout › Checkout settings):<br /><span className="font-mono text-[12.5px] select-all break-all text-[#0f1730]">{origin}/pay</span></p>
                               <p><b className="font-medium">2. Notification destination</b> (Developer tools › Notifications) with this URL, then paste its secret key above:<br /><span className="font-mono text-[12.5px] select-all break-all text-[#0f1730]">{origin}/api/paddle/webhook</span><br />
                                 Events: transaction.completed, subscription.created, subscription.activated, subscription.updated, subscription.past_due, subscription.paused, subscription.resumed, subscription.canceled.</p>
                               <p><b className="font-medium">3. Prices</b> (Catalog › Products): one monthly recurring price per plan (Starter $19, Pro $59, Business $199). Paste their pri_ IDs above.</p>
-                              <p className="text-[12.5px] text-[#7a8399]">Live accounts must have this website approved by Paddle first. Use a sandbox key (pdl_sdbx_…) and test_ token to try it without real money.</p>
+                              <p className="text-[12.5px] text-[#667085]">Live accounts must have this website approved by Paddle first. Use a sandbox key (pdl_sdbx_…) and test_ token to try it without real money.</p>
                             </div>
                           </details>
                         )}

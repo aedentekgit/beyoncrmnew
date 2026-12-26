@@ -39,7 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </div>
           </div>
         )}
-        <main className="w-full max-w-[1320px] mx-auto px-5 sm:px-8 xl:px-10 py-8 sm:py-10">{children}</main>
+        <main id="main" className="w-full max-w-[1320px] mx-auto px-5 sm:px-8 xl:px-10 py-8 sm:py-10">{children}</main>
         <form action={adminLogout} className="md:hidden px-5 pb-8">
           <button className="text-sm text-[#5b647a] inline-flex items-center gap-1.5"><LogOut className="size-4" /> Sign out of admin</button>
         </form>

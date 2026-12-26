@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Ban, RotateCcw } from "lucide-react";
+import { ArrowLeft, Ban, Blocks, LogIn, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { adminLocale, requireAdmin } from "@/lib/admin";
 import { PLATFORM_DOMAIN } from "@/lib/crm";
 import { read } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { plan, PLANS } from "@/lib/plans";
+import { isOnline, plan, PLANS } from "@/lib/plans";
 import { Badge, Notice } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/form";
 import { AdminHeader, Stat } from "@/components/admin-ui";
-import { setCrmPlan, suspendCrm, unsuspendCrm } from "@/app/admin/actions";
+import { hasSubscription } from "@/lib/saas-core";
+import { deleteCrmNow, openCrmAsSuperAdmin, setCrmPlan, suspendCrm, unsuspendCrm } from "@/app/admin/actions";
 
 export const metadata = { title: "CRM" };
 
-/** Metadata only: admins see the shape and usage of a CRM, never its records. */
-export default async function CrmDetail({ params }: { params: Promise<{ id: string }> }) {
+/** Usage and controls for one CRM. Its records open in super admin mode, which is logged. */
+export default async function CrmDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ problem?: string }> }) {
   const { id } = await params;
+  const { problem } = await searchParams;
   await requireAdmin(`/admin/crms/${id}`);
   const db = read();
   const c = db.crms.find((x) => x.id === id);
@@ -31,7 +33,18 @@ export default async function CrmDetail({ params }: { params: Promise<{ id: stri
     <>
       <Link href="/admin/crms" className="text-sm text-muted inline-flex items-center gap-1.5 hover:text-ink mb-3"><ArrowLeft className="size-4" /> CRMs</Link>
       <AdminHeader eyebrow="CRM" title={c.name} description={<><span className="font-mono">{c.slug}.{PLATFORM_DOMAIN}</span> · created {formatDate(c.createdAt, loc)}</>}
-        actions={<div className="flex gap-1.5">{c.suspended ? <Badge tone="coral">Suspended</Badge> : c.status === "live" ? <Badge tone="mint">Live</Badge> : <Badge tone="amber">Draft</Badge>}<Badge tone="brand">{p.name}</Badge></div>} />
+        actions={<div className="flex gap-1.5">{c.suspended ? <Badge tone="coral">Suspended</Badge> : isOnline(c) ? <Badge tone="mint">Live</Badge> : c.status === "live" ? <Badge tone="amber">Offline: no paid plan</Badge> : <Badge tone="amber">Draft</Badge>}<Badge tone="brand">{p.name}</Badge></div>} />
+
+      {problem === "subscription" && <div className="mb-6"><Notice tone="coral">Its subscription couldn&rsquo;t be cancelled at the payment provider, so nothing was deleted. Try again in a minute, or cancel it in Paddle or Stripe first.</Notice></div>}
+      <section className="card p-5 mb-6 flex flex-wrap items-center gap-3">
+        <div className="flex-1 min-w-[240px]">
+          <div className="font-semibold">Full access</div>
+          <p className="text-[13px] text-muted mt-0.5">Open this CRM exactly as its owner would, even when it&rsquo;s suspended or offline. Your visit and every change are logged, and the owner can see them.</p>
+        </div>
+        <form action={openCrmAsSuperAdmin.bind(null, c.id, "crm")}><Submit variant="primary" size="md"><LogIn className="size-4" /> Open CRM</Submit></form>
+        <form action={openCrmAsSuperAdmin.bind(null, c.id, "manage")}><Submit size="md"><Settings2 className="size-4" /> Manage settings</Submit></form>
+        <form action={openCrmAsSuperAdmin.bind(null, c.id, "builder")}><Submit size="md"><Blocks className="size-4" /> Open builder</Submit></form>
+      </section>
 
       {c.suspended && <div className="mb-6"><Notice tone="coral">Suspended {formatDateTime(c.suspended.at, loc)} by {c.suspended.by}{c.suspended.reason ? `: “${c.suspended.reason}”` : ""}. Its team sees “This CRM is unavailable”.</Notice></div>}
 
@@ -42,7 +55,7 @@ export default async function CrmDetail({ params }: { params: Promise<{ id: stri
         <Stat label="Files" value={`${(storage / 1048576).toFixed(1)} MB`} hint={`of ${p.limits.storageMb.toLocaleString()} MB`} />
       </div>
 
-      <div className="mt-6 grid lg:grid-cols-[1fr_360px] gap-6 items-start">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1fr_360px] gap-6 items-start">
         <div className="space-y-6">
           <section className="card p-6">
             <div className="font-semibold mb-3">People</div>
@@ -80,7 +93,8 @@ export default async function CrmDetail({ params }: { params: Promise<{ id: stri
         <aside className="space-y-6">
           <section className="card p-5">
             <div className="font-semibold mb-1">Plan</div>
-            <p className="text-[12.5px] text-muted mb-3">Set by hand, e.g. for a trial or a deal agreed outside Stripe. It doesn&rsquo;t change any Stripe subscription.</p>
+            <p className="text-[12.5px] text-muted mb-3">Set by hand, e.g. for a trial or a deal agreed outside the online checkout. It doesn&rsquo;t change what a subscription charges.</p>
+            {hasSubscription(c) && <p className="text-[12.5px] text-ink-2 mb-3">Paying through {c.billing!.provider === "paddle" ? "Paddle" : "Stripe"} · {c.billing!.status}{c.billing!.cancelsAt ? ` · ends ${formatDate(c.billing!.cancelsAt, loc)}` : ""}</p>}
             <ActionForm action={setCrmPlan.bind(null, c.id)} submit="Set plan" inline>
               <select name="plan" defaultValue={c.plan} aria-label="Plan" className="field !w-44">
                 {PLANS.map((x) => <option key={x.id} value={x.id}>{x.name} (${x.priceUsd}/mo)</option>)}
@@ -102,6 +116,13 @@ export default async function CrmDetail({ params }: { params: Promise<{ id: stri
                 </div>
               </ActionForm>
             )}
+          </section>
+          <section className="card p-5">
+            <div className="font-semibold mb-1">Delete</div>
+            <p className="text-[12.5px] text-muted mb-3">Removes its records, files and log for good, and cancels its subscription.</p>
+            <form action={deleteCrmNow.bind(null, c.id)}>
+              <Submit variant="danger" confirm={{ title: `Delete ${c.name}?`, body: `This deletes the CRM, its ${records.toLocaleString()} record${records === 1 ? "" : "s"}, notes, files and audit log. It can't be undone.`, confirmLabel: "Delete CRM" }}><Trash2 className="size-3.5" /> Delete CRM</Submit>
+            </form>
           </section>
         </aside>
       </div>

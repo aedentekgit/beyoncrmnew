@@ -101,7 +101,7 @@ export function Studio({ crmId, billing, setup, onExit }: { crmId: string; billi
 
   return (
     <>
-      <main className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1")}>
+      <main id="main" className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1")}>
         <div className="lg:hidden flex gap-1 p-2 border-b border-line">
           <button type="button" onClick={onExit} className="flex-1 h-8 rounded-lg text-[13px] text-muted inline-flex items-center justify-center gap-1.5 cursor-pointer">
             <Blocks className="size-3.5" /> Builder
@@ -161,7 +161,7 @@ export function Studio({ crmId, billing, setup, onExit }: { crmId: string; billi
 function Locked({ billing, planName, onExit }: { billing: string; planName: string; onExit: () => void }) {
   return (
     <>
-      <main className="min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] max-lg:flex-1 lg:w-[440px] xl:w-[480px]">
+      <main id="main" className="min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] max-lg:flex-1 lg:w-[440px] xl:w-[480px]">
         <div className="h-11 shrink-0 px-4 flex items-center border-b border-line text-[13px] font-medium gap-1.5">
           <Code2 className="size-3.5 text-brand" /> Code Studio
           <button type="button" onClick={onExit} className="lg:hidden ml-auto text-[12.5px] text-muted hover:text-ink cursor-pointer">Back to builder</button>

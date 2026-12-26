@@ -48,7 +48,7 @@ export function PromptBuilder({ aiOn }: { aiOn: boolean }) {
       if (crmName.trim()) q.set("name", crmName.trim());
       start(() => router.push(`/build?${q}`));
     }} className="rounded-[20px] border border-black/[.1] bg-white shadow-[0_18px_48px_-24px_rgba(29,58,216,.28),0_2px_6px_rgba(11,13,18,.04)] focus-within:border-brand/50 focus-within:shadow-[0_18px_48px_-20px_rgba(29,58,216,.38),0_0_0_4px_rgba(51,85,255,.08)] transition">
-      <textarea ref={area} name="prompt" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000}
+      <textarea ref={area} name="prompt" aria-label="Describe the CRM you want" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000}
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ready) e.currentTarget.form?.requestSubmit(); }}
         placeholder="Ask BeyonCRM to build a CRM for…"
         className="block w-full resize-none bg-transparent px-4 sm:px-5 pt-4 sm:pt-5 pb-3 text-[15.5px] sm:text-[16px] leading-relaxed outline-none placeholder:text-faint min-h-[96px]" />

@@ -2,7 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { audit } from "./audit";
-import { hmac, safeEqual, sha256, verifyEnvPassword, verifyTotp } from "./crypto";
+import { adminConfigured, adminEnv as env, makeAdminToken, readAdminToken, SUPER_COOKIE } from "./admin-token";
+import { safeEqual, sha256, verifyEnvPassword, verifyTotp } from "./crypto";
 import { DEFAULT_LOCALE, isTimeZone, type DateFormat } from "./format";
 
 /**
@@ -20,13 +21,7 @@ export interface Admin { email: string }
 export const ADMIN_COOKIE = "bcrm_admin";
 const SESSION_HOURS = 12;
 
-const env = () => ({
-  email: (process.env.BEYONCRM_ADMIN_EMAIL || "").trim().toLowerCase(),
-  hash: (process.env.BEYONCRM_ADMIN_PASSWORD_HASH || "").trim(),
-  totp: (process.env.BEYONCRM_ADMIN_TOTP_SECRET || "").trim(),
-});
-
-export const adminConfigured = () => { const e = env(); return !!e.email && !!e.hash; };
+export { adminConfigured };
 export const adminTwoFactor = () => !!env().totp;
 
 /** How the dashboard shows dates: BEYONCRM_ADMIN_TIMEZONE, day-first. */
@@ -35,31 +30,8 @@ export function adminLocale(): { dateFormat: DateFormat; timeZone: string } {
   return { dateFormat: "dmy", timeZone: tz && isTimeZone(tz) ? tz : DEFAULT_LOCALE.timeZone };
 }
 
-/**
- * A session cookie needs no database row: it carries the email and expiry, signed with a key
- * derived from the master key. It also carries a fingerprint of the current password hash and
- * 2FA secret, so changing either (by re-running admin:setup) signs out every admin session.
- */
-const fingerprint = () => sha256(`${env().hash}|${env().totp}`).slice(0, 16);
-
-function makeToken(email: string) {
-  const payload = `${email}|${Date.now() + SESSION_HOURS * 3_600_000}|${fingerprint()}`;
-  return `${Buffer.from(payload).toString("base64url")}.${hmac("admin-session", payload)}`;
-}
-
-function readToken(token: string | undefined): Admin | null {
-  if (!token || !adminConfigured()) return null;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
-  const payload = Buffer.from(body, "base64url").toString();
-  if (!safeEqual(sig, hmac("admin-session", payload))) return null;
-  const [email, exp, fp] = payload.split("|");
-  if (email !== env().email || Number(exp) < Date.now() || fp !== fingerprint()) return null;
-  return { email };
-}
-
 export async function currentAdmin(): Promise<Admin | null> {
-  return readToken((await cookies()).get(ADMIN_COOKIE)?.value);
+  return readAdminToken("admin-session", (await cookies()).get(ADMIN_COOKIE)?.value);
 }
 
 /** For dashboard pages: not configured → 404; not signed in → the admin sign-in page. */
@@ -91,7 +63,7 @@ export function checkAdminLogin(email: string, password: string, code: string): 
 }
 
 export async function startAdminSession(email: string) {
-  (await cookies()).set(ADMIN_COOKIE, makeToken(email.trim().toLowerCase()), {
+  (await cookies()).set(ADMIN_COOKIE, makeAdminToken("admin-session", email.trim().toLowerCase(), SESSION_HOURS), {
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
@@ -101,7 +73,10 @@ export async function startAdminSession(email: string) {
 }
 
 export async function endAdminSession() {
-  (await cookies()).set(ADMIN_COOKIE, "", { path: "/admin", maxAge: 0 });
+  const jar = await cookies();
+  jar.set(ADMIN_COOKIE, "", { path: "/admin", maxAge: 0 });
+  // Leaving the console also ends super admin mode.
+  jar.set(SUPER_COOKIE, "", { path: "/", maxAge: 0 });
 }
 
 /** Every admin action lands in the audit log as "admin.<action>", with no CRM attached. */

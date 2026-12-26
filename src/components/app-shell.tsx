@@ -53,7 +53,7 @@ export function AppShell({ user, crms, logout, children }: {
 
       <div className={clsx("transition-[padding] duration-200 ease-out", collapsed ? "md:pl-[56px]" : "md:pl-[224px]")}>
         <TopBar onMenu={() => setMobileOpen(true)} user={user} />
-        <main className="min-w-0">{children}</main>
+        <main id="main" className="min-w-0">{children}</main>
       </div>
     </div>
   );

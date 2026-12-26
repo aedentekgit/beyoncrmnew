@@ -41,7 +41,7 @@ export default async function FormPage({ params, searchParams }: { params: Promi
   );
   if (embed) return <div className="p-5 bg-white min-h-screen">{body}</div>;
   return (
-    <main className="min-h-screen bg-paper grid place-items-start sm:place-items-center px-4 py-10">
+    <main id="main" className="min-h-screen bg-paper grid place-items-start sm:place-items-center px-4 py-10">
       <div className="card w-full max-w-lg mx-auto p-6 sm:p-8">{body}</div>
     </main>
   );

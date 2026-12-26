@@ -41,7 +41,7 @@ export function AdminPlanSelect({ crmName, plan, plans, action }: {
         className={`h-7 rounded-md border pl-2 pr-6 text-[12.5px] font-medium cursor-pointer disabled:opacity-60 ${tone}`}>
         {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
-      {pending && <Loader2 className="size-3.5 animate-spin text-[#8a93a8]" />}
+      {pending && <Loader2 className="size-3.5 animate-spin text-[#667085]" />}
     </span>
   );
 }

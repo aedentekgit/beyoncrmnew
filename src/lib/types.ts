@@ -65,6 +65,8 @@ export interface SecuritySettings {
   dataRegion: "eu" | "us" | "in";
   retentionDays: number;
   consentTracking: boolean;
+  /** Editors may delete records. Missing = yes. Owners and admins always can. */
+  editorsCanDelete?: boolean;
 }
 
 export interface Domain {
@@ -80,6 +82,11 @@ export interface Member {
   email: string;
   role: "admin" | "editor" | "viewer";
   addedAt: string;
+  /** The account that opened this invite's private link. Lets it in before its email is confirmed. */
+  userId?: string;
+  /** SHA-256 of the current invite link's token, and when that link stops working. */
+  inviteHash?: string;
+  inviteExpires?: string;
 }
 
 export interface CrmVersion {
@@ -125,6 +132,8 @@ export interface Crm {
     status?: string;
     /** Set when a cancellation takes effect at the end of the period. */
     cancelsAt?: string;
+    /** When the provider says the latest applied event happened (late, older events are ignored). */
+    eventAt?: string;
     updatedAt: string;
   };
   /** The AI builder conversation for this CRM (newest last, capped). */
@@ -207,6 +216,10 @@ export interface User {
   passwordHash: string;
   mfaSecret?: string;
   mfaEnabled: boolean;
+  /** Keyed hashes of the unused one-time recovery codes. */
+  recoveryCodes?: string[];
+  /** Super admin mode only (see lib/admin-token). Never stored in the database. */
+  superAdmin?: boolean;
   /** Set by a platform admin: the person can't sign in until lifted. */
   suspended?: { at: string; by: string; reason?: string };
   /** Undefined for accounts created before verification existed. */

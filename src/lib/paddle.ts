@@ -70,9 +70,14 @@ export function paddleChangePlan(subscriptionId: string, plan: PaidPlan) {
   });
 }
 
-/** Cancels at the end of the period that's already paid for. */
-export function paddleCancel(subscriptionId: string) {
-  return paddle<{ scheduled_change?: { effective_at?: string } | null }>("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { effective_from: "next_billing_period" });
+/** Cancels at the end of the period that's already paid for, or right away. */
+export function paddleCancel(subscriptionId: string, when: "next_billing_period" | "immediately" = "next_billing_period") {
+  return paddle<{ scheduled_change?: { effective_at?: string } | null }>("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { effective_from: when });
+}
+
+/** Takes back a cancellation that was booked for the end of the period. */
+export function paddleKeep(subscriptionId: string) {
+  return paddle("PATCH", `/subscriptions/${encodeURIComponent(subscriptionId)}`, { scheduled_change: null });
 }
 
 /** A short-lived link to Paddle's customer portal: invoices, payment method, cancel. */

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { id, mutate, now, read } from "@/lib/db";
 import { dropCrm } from "@/lib/purge";
-import { createCrm, updateCrm } from "@/lib/crm";
+import { createCrm, createProblem, updateCrm } from "@/lib/crm";
 import { codeStudioOn, friendlyError, launchCrmApp } from "@/lib/totalum";
 import type { StudioApp } from "@/lib/types";
 
@@ -39,6 +39,8 @@ function nameFrom(prompt: string) {
 export async function createCustomCrm(input: z.infer<typeof Z>): Promise<{ id?: string; error?: string }> {
   const user = await requireUser();
   if (!codeStudioOn()) return { error: "Custom CRMs aren't switched on yet. Choose Quick CRM, or contact support." };
+  const problem = createProblem(user);
+  if (problem) return { error: problem };
   const parsed = Z.safeParse(input);
   if (!parsed.success) return { error: "Tell me a little more: what your business does and how your team works." };
   const { prompt, answers, name } = parsed.data;

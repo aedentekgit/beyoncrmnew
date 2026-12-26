@@ -69,7 +69,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
                     <td className={`px-5 py-2.5 font-medium ${tone}`}>{e.action}</td>
                     <td className="px-5 py-2.5 text-[#3b455e] truncate max-w-[260px]">{e.target}</td>
                     <td className="px-5 py-2.5 text-[#3b455e] truncate max-w-[180px]">{e.crmId ? crmName.get(e.crmId) ?? "Deleted CRM" : ""}</td>
-                    <td className="px-5 py-2.5 text-[#7a8399] tabular-nums">{e.ip}</td>
+                    <td className="px-5 py-2.5 text-[#667085] tabular-nums">{e.ip}</td>
                   </tr>
                 );
               })}

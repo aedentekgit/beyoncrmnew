@@ -53,7 +53,7 @@ export default async function Security() {
       <Section title="Two-factor authentication" icon={<Fingerprint />}
         badge={user.mfaEnabled ? <Badge tone="mint">On</Badge> : <Badge tone="amber">Off</Badge>}
         description="Ask for a code from your phone each time you sign in. Required before you can enforce it for a CRM team.">
-        <MfaSetup enabled={user.mfaEnabled} />
+        <MfaSetup enabled={user.mfaEnabled} codesLeft={user.recoveryCodes?.length ?? 0} />
       </Section>
 
       <section className="card p-6">

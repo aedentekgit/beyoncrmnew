@@ -30,8 +30,8 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
         <div className="absolute inset-0 opacity-[.35] [background-image:linear-gradient(rgba(255,255,255,.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.035)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
       </div>
 
-      <main className="relative min-h-screen grid place-items-center px-4 py-10">
-        <div className="w-full max-w-[980px] grid lg:grid-cols-[1.05fr_1fr] rounded-[22px] border border-white/[.08] bg-white/[.03] shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] backdrop-blur-xl overflow-hidden">
+      <main id="main" className="relative min-h-screen grid place-items-center px-4 py-10">
+        <div className="w-full max-w-[980px] grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1.05fr_1fr] rounded-[22px] border border-white/[.08] bg-white/[.03] shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] backdrop-blur-xl overflow-hidden">
           {/* Left: what this panel is. Hidden on small screens so the form comes first. */}
           <section className="hidden lg:flex flex-col justify-between gap-10 p-10 border-r border-white/[.07] bg-gradient-to-b from-[#3355ff]/[.10] to-transparent">
             <div className="flex items-center gap-2.5">

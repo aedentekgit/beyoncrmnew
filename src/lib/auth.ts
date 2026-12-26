@@ -2,7 +2,9 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { id, mutate, now, read } from "./db";
+import { SUPER_COOKIE, endSuperAdmin, superAdminEmail, superAdminSession } from "./admin-token";
 import { randomToken, sha256, sign, unsign } from "./crypto";
+import { memberMatches } from "./saas-core";
 import type { AuthToken, Crm, Session, User } from "./types";
 import { isLocked, nextAttempt, pruneAttempts } from "./jobs-core";
 
@@ -31,7 +33,10 @@ export async function createSession(userId: string, mfaPassed: boolean): Promise
     db.sessions = db.sessions.filter((x) => new Date(x.expiresAt) > new Date());
     db.sessions.push(s);
   });
-  (await cookies()).set(SESSION_COOKIE, sign(s.id), {
+  const jar = await cookies();
+  // Signing in as a customer leaves super admin mode, so the two never mix.
+  if (jar.has(SUPER_COOKIE)) await endSuperAdmin();
+  jar.set(SESSION_COOKIE, sign(s.id), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -48,6 +53,8 @@ export async function destroySession() {
 }
 
 export async function currentSession(): Promise<{ session: Session; user: User } | null> {
+  const admin = await superAdminEmail();
+  if (admin) return superAdminSession(admin);
   const sid = unsign((await cookies()).get(SESSION_COOKIE)?.value);
   if (!sid) return null;
   const db = read();
@@ -79,14 +86,15 @@ export async function requireUser(next = "/app"): Promise<User> {
 }
 
 export function roleFor(crm: Crm, user: User): "owner" | "admin" | "editor" | "viewer" | null {
-  if (crm.ownerId === user.id) return "owner";
-  return crm.members.find((m) => m.email.toLowerCase() === user.email.toLowerCase())?.role ?? null;
+  if (user.superAdmin || crm.ownerId === user.id) return "owner";
+  return crm.members.find((m) => memberMatches(m, user))?.role ?? null;
 }
 
 export async function requireCrmOwner(crmId: string): Promise<{ user: User; crm: Crm }> {
   const user = await requireUser(`/app/crm/${crmId}`);
   const crm = read().crms.find((c) => c.id === crmId);
-  if (!crm || (crm.ownerId !== user.id && roleFor(crm, user) !== "admin")) redirect("/app");
+  const role = crm && roleFor(crm, user);
+  if (!crm || (role !== "owner" && role !== "admin")) redirect("/app");
   return { user, crm };
 }
 
@@ -130,7 +138,7 @@ export async function consumeTokenData(raw: string, kind: AuthToken["kind"]): Pr
   });
 }
 
-// ---- Login throttling (per IP + email, in memory) -----------------------------
+// ---- Login throttling (per IP + email) -----------------------------------------
 /** Sign-in throttling, stored in the database so a restart doesn't reset a lockout. */
 export function throttled(key: string): boolean {
   return isLocked(read().throttle?.[key]);

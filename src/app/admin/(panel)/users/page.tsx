@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Ban, Eye, Fingerprint, LogOut, RotateCcw, Trash2 } from "lucide-react";
+import { Ban, Eye, Fingerprint, LogOut, RotateCcw, Trash2, UserPlus } from "lucide-react";
 import { adminLocale, requireAdmin } from "@/lib/admin";
 import { read } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { IconSubmit } from "@/components/form";
+import { ActionForm, IconSubmit } from "@/components/form";
 import { AdminHeader, Chip, iconBtn, inDateRange, paginate, Pagination } from "@/components/admin-ui";
 import { AdminFilters } from "@/components/admin-filters";
 import { ago } from "@/components/crm-card";
-import { deleteUserAccount, resetUserMfa, signOutUser, suspendUserNow, unsuspendUser } from "@/app/admin/actions";
+import { createUserAccount, deleteUserAccount, resetUserMfa, signOutUser, suspendUserNow, unsuspendUser } from "@/app/admin/actions";
 
 export const metadata = { title: "Users" };
 
@@ -54,6 +54,14 @@ export default async function Users({ searchParams }: { searchParams: Promise<SP
   return (
     <>
       <AdminHeader eyebrow="People" title="Users" description={`Every account on BeyonCRM. ${db.users.length.toLocaleString()} in total.`} />
+      <details className="mb-5 rounded-2xl bg-white border border-[#e3e7ef] px-5 py-4 group">
+        <summary className="cursor-pointer text-[14px] font-medium text-[#0f1730] flex items-center gap-2 list-none"><UserPlus className="size-4 text-[#3355ff]" /> Create an account for a customer</summary>
+        <ActionForm action={createUserAccount} submit="Create account" inline className="mt-4">
+          <div><label className="label" htmlFor="new-name">Name</label><input id="new-name" name="name" required minLength={2} maxLength={80} autoComplete="off" className="field !w-56" /></div>
+          <div><label className="label" htmlFor="new-email">Email</label><input id="new-email" name="email" type="email" required autoComplete="off" className="field !w-72" /></div>
+        </ActionForm>
+        <p className="mt-3 text-[12.5px] text-[#5b647a]">They get a link to choose their own password.</p>
+      </details>
       <AdminFilters path="/admin/users" values={sp} search="Search name or email"
         fields={[
           { kind: "select", name: "status", label: "Status", options: [{ value: "", label: "Any" }, { value: "active", label: "Active" }, { value: "suspended", label: "Suspended" }] },
@@ -90,12 +98,12 @@ export default async function Users({ searchParams }: { searchParams: Promise<SP
                         <span className="size-9 rounded-full bg-[#e8ecff] text-[#2a3fb8] grid place-items-center text-[13.5px] font-semibold shrink-0">{u.name.slice(0, 1).toUpperCase()}</span>
                         <span className="min-w-0">
                           <span className="block font-medium group-hover:underline truncate">{u.name}</span>
-                          <span className="block text-[12.5px] text-[#7a8399] truncate">{u.email}</span>
+                          <span className="block text-[12.5px] text-[#667085] truncate">{u.email}</span>
                         </span>
                       </Link>
                     </td>
                     <td className="px-5 py-3 text-[#3b455e] whitespace-nowrap tabular-nums">{formatDate(u.createdAt, loc)}</td>
-                    <td className="px-5 py-3 text-[#3b455e] whitespace-nowrap">{seen ? ago(seen) : <span className="text-[#a3abbd]">Never</span>}</td>
+                    <td className="px-5 py-3 text-[#3b455e] whitespace-nowrap">{seen ? ago(seen) : <span className="text-[#687085]">Never</span>}</td>
                     <td className="px-5 py-3 tabular-nums">{owned.length}</td>
                     <td className="px-5 py-3 tabular-nums">{sessions}</td>
                     <td className="px-5 py-3">

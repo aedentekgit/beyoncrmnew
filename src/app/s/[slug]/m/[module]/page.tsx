@@ -5,7 +5,7 @@ import { CONSENT_SOURCES, canSee, crmLocale, display, listRecords, moduleOf, rec
 import { dedupeFields } from "@/lib/records-core";
 import { read } from "@/lib/db";
 import { filterableFields, listQuery, NONE, PAGE_SIZE, sortableFields, viewQuery, withParams } from "@/lib/records";
-import { canEdit, runtimeAccess } from "@/lib/runtime";
+import { canDelete, canEdit, runtimeAccess } from "@/lib/runtime";
 import { Blocked, RuntimeShell } from "@/components/runtime-shell";
 import { Kanban } from "@/components/kanban";
 import { RecordForm } from "@/components/record-form";
@@ -99,7 +99,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
             <form className="relative" action={href}>
               {Object.entries(listParams).filter(([k]) => k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <Search className="size-4 absolute left-3 top-3 text-faint" />
-              <input name="q" type="search" defaultValue={res.q} placeholder={`Search ${mod.name.toLowerCase()}`} className="field !pl-9 !w-56" />
+              <input name="q" type="search" defaultValue={res.q} aria-label={`Search ${mod.name.toLowerCase()}`} placeholder={`Search ${mod.name.toLowerCase()}`} className="field !pl-9 !w-56" />
             </form>
             <ViewsMenu href={href} views={views} current={viewQuery(sp)} canShare={admin}
               save={saveView.bind(null, slug, mod.key)} remove={deleteView.bind(null, slug, mod.key)} />
@@ -170,7 +170,7 @@ export default async function ModulePage({ params, searchParams }: { params: Pro
           <>
             <RecordTable columns={columns} editable={editable} bulkFields={bulkFields}
               noun={{ one: mod.singular.toLowerCase(), many: mod.name.toLowerCase() }}
-              onDelete={bulkDelete.bind(null, slug, mod.key)} onSet={bulkSetField.bind(null, slug, mod.key)}
+              deletable={canDelete(role, crm)} onDelete={bulkDelete.bind(null, slug, mod.key)} onSet={bulkSetField.bind(null, slug, mod.key)}
               rows={res.rows.map((r) => ({ id: r.id, href: `${href}/${r.id}`, cells: cols.map((c) => display(crm, mod, r, c.key)) }))} />
             {res.pages > 1 && (
               <nav className="mt-4 flex items-center justify-between text-sm text-muted" aria-label="Pages">

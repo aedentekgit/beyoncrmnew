@@ -5,6 +5,7 @@ import { decryptField, encryptField, isEncrypted, mask, randomToken } from "./cr
 import { ENCRYPTABLE, slugify } from "./templates";
 import { DEFAULT_LOCALE, formatDay, formatMoney, type Locale } from "./format";
 import { RATING_MAX, splitMulti } from "./records-core";
+import { MAX_FREE_CRMS, memberMatches } from "./saas-core";
 import type { Crm, CrmRecord, CrmSchema, Field, Module, SecuritySettings, User } from "./types";
 
 export const PLATFORM_DOMAIN = process.env.BEYONCRM_ROOT_DOMAIN || "beyoncrm.app";
@@ -51,14 +52,25 @@ export function sanitizeSchema(schema: CrmSchema): CrmSchema {
 
 /** Owners and admins manage a CRM in /app; editors and viewers only use the hosted CRM. */
 export function crmHref(crm: Crm, user: User): string {
-  const e = user.email.toLowerCase();
-  const m = crm.members.find((x) => x.email.toLowerCase() === e);
-  return crm.ownerId === user.id || m?.role === "admin" ? `/app/crm/${crm.id}` : `/s/${crm.slug}`;
+  const m = crm.members.find((x) => memberMatches(x, user));
+  return user.superAdmin || crm.ownerId === user.id || m?.role === "admin" ? `/app/crm/${crm.id}` : `/s/${crm.slug}`;
 }
 
+/** The CRMs a person owns or is on the team of. In super admin mode: every CRM. */
 export function crmsFor(user: User): Crm[] {
-  const e = user.email.toLowerCase();
-  return read().crms.filter((c) => c.ownerId === user.id || c.members.some((m) => m.email.toLowerCase() === e));
+  return read().crms.filter((c) => user.superAdmin || c.ownerId === user.id || c.members.some((m) => memberMatches(m, user)));
+}
+
+/** Why this person can't create another CRM right now, or null when they can. */
+export function createProblem(user: User): string | null {
+  if (user.superAdmin) return "You're in super admin mode. A new CRM needs an owner, so create it from the customer's own account.";
+  const free = read().crms.filter((c) => c.ownerId === user.id && c.plan === "free").length;
+  return free >= MAX_FREE_CRMS ? `Your account already has ${free} CRMs on the Free plan, which is the limit. Upgrade or delete one to build another.` : null;
+}
+
+/** Who a new record belongs to: the person adding it, or the CRM's owner when a super admin adds it. */
+export function newRecordOwner(crm: Crm, user: User): string {
+  return (user.superAdmin ? read().users.find((u) => u.id === crm.ownerId)?.email ?? user.email : user.email).toLowerCase();
 }
 
 export const getCrm = (crmId: string) => read().crms.find((c) => c.id === crmId);

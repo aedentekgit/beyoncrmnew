@@ -21,6 +21,13 @@ export function backupsToPrune(names: string[], keep: number): string[] {
 
 export const backupName = (d = new Date()) => `beyoncrm-${d.toISOString().slice(0, 10)}.json`;
 
+/** Copies made by hand or before a restore, kept apart from the daily ones. */
+export const MANUAL_KEEP = 10;
+const MANUAL = /^beyoncrm-(manual|before-restore)-[0-9tz-]+\.json$/;
+export const isBackupName = (n: string) => MANUAL.test(n) || /^beyoncrm-\d{4}-\d{2}-\d{2}\.json$/.test(n);
+export const manualToPrune = (names: string[], keep: number) =>
+  names.filter((n) => MANUAL.test(n)).sort((a, b) => b.replace(/^\D+/, "").localeCompare(a.replace(/^\D+/, ""))).slice(keep);
+
 /** Login throttling: 5 failures inside 15 minutes locks the key until the window passes. */
 export interface Attempt { n: number; until: number }
 export const MAX_ATTEMPTS = 5;

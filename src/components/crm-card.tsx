@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Crm } from "@/lib/types";
+import { isOnline } from "@/lib/plans";
 import { CrmThumb } from "./crm-thumb";
 import { CrmCardMenu } from "./crm-card-menu";
 
@@ -18,8 +19,8 @@ export function CrmCard({ crm, records, href, manage, canDelete }: { crm: Crm; r
     <Link href={href ?? `/app/crm/${crm.id}`} className="block rounded-[18px] border border-black/[.07] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,.04)] hover:shadow-[0_20px_40px_-20px_rgba(15,23,42,.3)] hover:border-black/[.1] hover:-translate-y-0.5 transition duration-300">
       <div className="relative aspect-[16/10] rounded-[13px] overflow-hidden ring-1 ring-inset ring-black/[.04]">
         <CrmThumb name={crm.name} color={crm.color} schema={crm.published ?? crm.schema} />
-        <span className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 h-5 px-2 rounded-full text-[11px] font-medium backdrop-blur ${crm.status === "live" ? "bg-mint-soft/90 text-mint" : "bg-amber-soft/90 text-amber"}`}>
-          {crm.status === "live" ? "● Live" : "Draft"}
+        <span className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 h-5 px-2 rounded-full text-[11px] font-medium backdrop-blur ${isOnline(crm) ? "bg-mint-soft/90 text-mint" : "bg-amber-soft/90 text-amber"}`}>
+          {isOnline(crm) ? "● Live" : crm.status === "live" ? "Offline" : "Draft"}
         </span>
       </div>
       <div className="px-2.5 pt-3 pb-2">

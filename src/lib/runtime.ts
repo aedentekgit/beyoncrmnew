@@ -5,6 +5,8 @@ import { clientIp, currentSession, roleFor } from "./auth";
 import { crmByHost, crmBySlug, ipAllowed } from "./crm";
 import { mutate } from "./db";
 import { applyRetention } from "./retention";
+import { isOnline, plan } from "./plans";
+import { awaitingConfirmation } from "./saas-core";
 import type { Crm, User } from "./types";
 import type { Role } from "./crm";
 
@@ -20,19 +22,23 @@ export async function resolveCrm(slug: string): Promise<{ crm: Crm | undefined; 
 
 export type Access =
   | { ok: true; crm: Crm; user: User; role: Role; base: string }
-  | { ok: false; reason: "not_found" | "ip" | "mfa" | "no_access" | "not_live" | "suspended"; crm?: Crm; base: string; user?: User };
+  | { ok: false; reason: "not_found" | "ip" | "mfa" | "no_access" | "not_live" | "suspended" | "offline" | "unverified"; crm?: Crm; base: string; user?: User };
 
 export async function runtimeAccess(slug: string, path = ""): Promise<Access> {
   const { crm, base } = await resolveCrm(slug);
   if (!crm) return { ok: false, reason: "not_found", base };
-  if (crm.suspended) return { ok: false, reason: "suspended", crm, base };
+  const s = await currentSession();
+  // Super admin mode opens any CRM: suspended, offline, or closed to outside networks.
+  const superAdmin = !!s?.user.superAdmin;
+  if (crm.suspended && !superAdmin) return { ok: false, reason: "suspended", crm, base };
   // A Custom CRM is its own app (with its own sign-in): its BeyonCRM address forwards to it once published.
   if (crm.kind === "custom") {
-    if (crm.app?.liveUrl && crm.status === "live") redirect(crm.app.liveUrl);
+    if (crm.app?.liveUrl && isOnline(crm)) redirect(crm.app.liveUrl);
     return { ok: false, reason: "not_live", crm, base };
   }
-  if (!ipAllowed(crm.security.ipAllowlist, await clientIp())) return { ok: false, reason: "ip", crm, base };
-  const s = await currentSession();
+  // Own domains are part of the paid plans. The free link keeps working for the owner.
+  if (slug === "__host__" && !plan(crm.plan).customDomain) return { ok: false, reason: "offline", crm, base };
+  if (!superAdmin && !ipAllowed(crm.security.ipAllowlist, await clientIp())) return { ok: false, reason: "ip", crm, base };
   if (!s) redirect(`${base}/login?next=${encodeURIComponent(base + path || "/")}`);
   if (s.user.mfaEnabled && !s.session.mfaPassed) redirect(`/login/mfa?next=${encodeURIComponent(base + path)}`);
   // Idle timeout, per CRM.
@@ -44,11 +50,15 @@ export async function runtimeAccess(slug: string, path = ""): Promise<Access> {
   if (idleMs > 60_000) await mutate((db) => { const x = db.sessions.find((y) => y.id === s.session.id); if (x) x.lastSeenAt = new Date().toISOString(); });
   await applyRetention(crm);
   const role = roleFor(crm, s.user);
-  if (!role) return { ok: false, reason: "no_access", crm, base, user: s.user };
+  if (!role) return { ok: false, reason: awaitingConfirmation(crm.members, s.user) ? "unverified" : "no_access", crm, base, user: s.user };
   if (crm.security.requireMfa && !s.user.mfaEnabled) return { ok: false, reason: "mfa", crm, base, user: s.user };
-  if (crm.status !== "live" && role !== "owner" && role !== "admin") return { ok: false, reason: "not_live", crm, base, user: s.user };
+  // The team needs a published CRM on a paid plan. Owners and admins can always get in, e.g. to export or upgrade.
+  if (role !== "owner" && role !== "admin" && !isOnline(crm)) return { ok: false, reason: crm.status === "live" ? "offline" : "not_live", crm, base, user: s.user };
   return { ok: true, crm, user: s.user, role, base };
 }
 
 export const canEdit = (r: Role) => r !== "viewer";
+
+/** Owners and admins may always delete records; editors unless the owner turned it off (Security tab). */
+export const canDelete = (r: Role, crm: Crm) => r === "owner" || r === "admin" || (r === "editor" && crm.security.editorsCanDelete !== false);
 

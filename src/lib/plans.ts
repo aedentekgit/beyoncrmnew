@@ -76,14 +76,14 @@ export const PLANS: Plan[] = [
     codeStudio: true,
     dataResidency: false,
     api: true,
-    features: ["Everything in Starter", "50 modules, 100k records", "25 seats", "IP allowlist", "Automations, web forms and reports", "REST API and webhooks", "Own database"],
+    features: ["Everything in Starter", "50 modules, 100k records", "25 seats", "IP allowlist", "Automations, web forms and reports", "REST API and webhooks"],
   },
   {
     id: "business",
     name: "Business",
     priceUsd: 199,
     priceInr: 14999,
-    tagline: "Dedicated hosting and compliance",
+    tagline: "For larger teams with more data",
     limits: { modules: 500, records: 2_000_000, seats: 250, storageMb: 500_000 },
     canPublish: true,
     studioApps: 10,
@@ -92,13 +92,19 @@ export const PLANS: Plan[] = [
     ipAllowlist: true,
     aiBuilder: true,
     codeStudio: true,
-    dataResidency: true,
+    dataResidency: false,
     api: true,
-    features: ["Everything in Pro", "Dedicated server and database", "Data residency: EU, US or India", "99.9% uptime SLA", "Priority support"],
+    features: ["Everything in Pro", "500 modules, 2 million records", "250 seats", "500 GB of files", "Priority support"],
   },
 ];
 
 export const plan = (id: PlanId) => PLANS.find((p) => p.id === id) ?? PLANS[0];
+
+/**
+ * Published and on a plan that includes publishing: the team, web forms and the API can use it.
+ * When a paid plan ends the CRM goes offline by itself and comes back on upgrade; no data is touched.
+ */
+export const isOnline = (c: { status: "draft" | "live"; plan: PlanId }) => c.status === "live" && plan(c.plan).canPublish;
 
 /** Free Custom CRMs (built by Totalum) include the first version and this many change requests. */
 export const FREE_CUSTOM_CHANGES = 2;

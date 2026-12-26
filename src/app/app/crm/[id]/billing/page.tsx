@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { ArrowLeft, Check, CreditCard, ExternalLink } from "lucide-react";
 import clsx from "clsx";
-import { requireCrmOwner } from "@/lib/auth";
+import { requireCrmOwner, roleFor } from "@/lib/auth";
+import { hasSubscription } from "@/lib/saas-core";
 import { userLocale } from "@/lib/crm";
 import { formatDate } from "@/lib/format";
 import { PLANS } from "@/lib/plans";
-import { paymentProvider } from "@/lib/billing";
+import { demoBilling, paymentProvider } from "@/lib/billing";
 import { Badge, Notice } from "@/components/ui";
 import { Submit } from "@/components/form";
-import { changePlan, openBillingPortal } from "../../../actions";
+import { changePlan, keepPlan, openBillingPortal } from "../../../actions";
 
 export const metadata = { title: "Plan & billing" };
 
@@ -19,7 +20,8 @@ export default async function Billing({ params, searchParams }: { params: Promis
   const provider = paymentProvider();
   const providerName = provider === "paddle" ? "Paddle" : "Stripe";
   const b = crm.billing;
-  const subscribed = !!b?.subscriptionId && b.status !== "canceled";
+  const subscribed = hasSubscription(crm);
+  const owner = roleFor(crm, user) === "owner";
   const currentPrice = PLANS.find((x) => x.id === crm.plan)?.priceUsd ?? 0;
   const loc = userLocale(user);
 
@@ -45,18 +47,22 @@ export default async function Billing({ params, searchParams }: { params: Promis
       )}
       {status === "success" && <Notice tone="mint">Payment received. Your plan switches as soon as {providerName} confirms it, usually within a few seconds. Refresh if it hasn&rsquo;t yet.</Notice>}
       {status === "changed" && <Notice tone="mint">Plan changed. The difference is charged or credited on your next invoice.</Notice>}
-      {status === "cancel_scheduled" && <Notice tone="brand">Cancellation scheduled. You keep {PLANS.find((x) => x.id === crm.plan)?.name} until the end of the period you&rsquo;ve paid for, then the CRM moves to Free.</Notice>}
+      {status === "cancel_scheduled" && !b?.cancelsAt && <Notice tone="brand">Cancellation scheduled. You keep {PLANS.find((x) => x.id === crm.plan)?.name} until the end of the period you&rsquo;ve paid for, then the CRM moves to Free and goes offline for your team. Nothing is deleted.</Notice>}
       {status === "error" && <Notice tone="coral">The plan wasn&rsquo;t changed: {reason || "the payment service didn't respond"}. Try again, or contact support if it keeps happening.</Notice>}
-      {!provider && <Notice tone="amber">Payments aren&rsquo;t switched on yet, so plan changes apply straight away at no charge.</Notice>}
+      {status === "kept" && <Notice tone="mint">Your cancellation is withdrawn. The plan renews as usual.</Notice>}
+      {status === "given" && <Notice tone="mint">Plan changed. Nobody is charged for it.</Notice>}
+      {!owner && <Notice tone="brand">Only the owner can change the plan or billing.</Notice>}
+      {demoBilling() && <Notice tone="amber">Demo billing: plan changes apply straight away at no charge.</Notice>}
+      {!provider && !demoBilling() && !user.superAdmin && <Notice tone="amber">Online payments aren&rsquo;t switched on yet. <a href="mailto:support@beyoncrm.app" className="font-medium underline underline-offset-2">Contact support</a> to upgrade.</Notice>}
       {b?.status === "past_due" && <Notice tone="coral">Your last payment didn&rsquo;t go through. {providerName} will retry it; update your card to keep your plan.</Notice>}
-      {b?.cancelsAt && status !== "cancel_scheduled" && <Notice tone="brand">Your subscription ends on {formatDate(b.cancelsAt, loc)}. After that the CRM moves to Free.</Notice>}
+      {b?.cancelsAt && <Notice tone="brand">Your subscription ends on {formatDate(b.cancelsAt, loc)}. After that the CRM moves to Free and goes offline for your team. Nothing is deleted. {owner && <form action={keepPlan.bind(null, crm.id)} className="inline"><button className="font-medium underline underline-offset-2 cursor-pointer">Keep my plan</button></form>}</Notice>}
 
-      {subscribed && b?.provider === "paddle" && b.customerId && (
+      {subscribed && owner && b?.customerId && (
         <section className="card p-5 flex flex-wrap items-center gap-4">
           <span className="size-10 rounded-xl bg-brand-soft text-brand grid place-items-center"><CreditCard className="size-5" /></span>
           <div className="flex-1 min-w-[220px]">
-            <div className="font-medium">Subscription with Paddle</div>
-            <div className="text-sm text-muted">Download invoices, change your card or cancel in Paddle&rsquo;s secure portal.</div>
+            <div className="font-medium">Subscription with {b.provider === "paddle" ? "Paddle" : "Stripe"}</div>
+            <div className="text-sm text-muted">Download invoices, change your card or cancel in their secure portal.</div>
           </div>
           <form action={openBillingPortal.bind(null, crm.id)}>
             <Submit variant="secondary" size="md">Manage billing <ExternalLink className="size-3.5" /></Submit>
@@ -76,13 +82,13 @@ export default async function Billing({ params, searchParams }: { params: Promis
               <ul className="mt-4 space-y-2 text-[13px] flex-1">
                 {p.features.map((f) => <li key={f} className="flex gap-2"><Check className="size-4 text-brand shrink-0" />{f}</li>)}
               </ul>
-              {!current && (
+              {!current && owner && (provider || demoBilling() || user.superAdmin || p.id === "free") && (
                 <form action={changePlan} className="mt-5">
                   <input type="hidden" name="crmId" value={crm.id} /><input type="hidden" name="plan" value={p.id} />
                   <Submit variant={up ? "primary" : "secondary"} size="md"
                     confirm={provider && subscribed ? (p.id === "free"
-                      ? { title: "Cancel your subscription?", body: "You keep your current plan until the end of the period you've paid for. Then the CRM moves to Free and its limits apply.", confirmLabel: "Cancel subscription" }
-                      : { title: `Switch to ${p.name}?`, body: `Your subscription changes now. ${providerName} charges or credits the difference for the rest of this period.`, confirmLabel: `Switch to ${p.name}`, tone: "default" }) : undefined}>
+                      ? { title: "Cancel your subscription?", body: "You keep your current plan until the end of the period you've paid for. Then the CRM moves to Free and goes offline for your team. Nothing is deleted, and it comes back when you upgrade again.", confirmLabel: "Cancel subscription" }
+                      : { title: `Switch to ${p.name}?`, body: `Your subscription changes now. ${providerName} charges or credits the difference for the rest of this period.`, confirmLabel: `Switch to ${p.name}`, tone: "default" }) : p.id === "free" && crm.status === "live" ? { title: "Move to Free?", body: "The CRM goes offline for your team until you pick a paid plan again. Nothing is deleted.", confirmLabel: "Move to Free" } : undefined}>
                     {label}
                   </Submit>
                 </form>

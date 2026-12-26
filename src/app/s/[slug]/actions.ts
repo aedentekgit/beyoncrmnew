@@ -3,14 +3,14 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { id, mutate, now, read } from "@/lib/db";
-import { CONSENT_SOURCES, canSee, coerce, countRecords, listRecords, moduleOf, recordTitle, teamEmails, tracksConsent, visibleFields } from "@/lib/crm";
+import { CONSENT_SOURCES, canSee, coerce, countRecords, listRecords, newRecordOwner, moduleOf, recordTitle, teamEmails, tracksConsent, visibleFields } from "@/lib/crm";
 import { findDuplicate, ownerOf } from "@/lib/records-core";
 import { notify } from "@/lib/notify";
 import { emitRecordEvent } from "@/lib/webhooks";
 import { normDate, normHeader, parseCsv } from "@/lib/csv";
 import { plan } from "@/lib/plans";
 import { dropRecordExtras, unlinkAll } from "@/lib/records";
-import { canEdit, runtimeAccess } from "@/lib/runtime";
+import { canDelete, canEdit, runtimeAccess } from "@/lib/runtime";
 import { runAutomations, runChangeAutomations } from "@/lib/automations";
 import type { CrmRecord, Field } from "@/lib/types";
 
@@ -65,7 +65,7 @@ export async function createRecord(slug: string, moduleKey: string, _: RecState,
   if (dup) return { error: `A ${mod.singular.toLowerCase()} with this ${dup.field.label.toLowerCase()} already exists.`, duplicate: { title: recordTitle(crm, mod, dup.record), href: `${base}/m/${mod.key}/${dup.record.id}` } };
   const rid = id("rec_");
   const consent = tracksConsent(crm, mod) ? consentFrom(fd, undefined, user.email) : undefined;
-  const rec: CrmRecord = { id: rid, data, createdAt: now(), updatedAt: now(), createdBy: user.email, owner: user.email.toLowerCase(), ...(consent && { consent }) };
+  const rec: CrmRecord = { id: rid, data, createdAt: now(), updatedAt: now(), createdBy: user.email, owner: newRecordOwner(crm, user), ...(consent && { consent }) };
   await mutate((db) => {
     db.records[crm.id] ??= {};
     (db.records[crm.id][mod.key] ??= []).unshift(rec);
@@ -129,7 +129,8 @@ export async function setOwner(slug: string, moduleKey: string, rid: string, fd:
 }
 
 export async function deleteRecord(slug: string, moduleKey: string, rid: string) {
-  const { crm, user, mod, base } = await guard(slug, moduleKey);
+  const { crm, user, mod, base, role } = await guard(slug, moduleKey);
+  if (!canDelete(role, crm)) throw new Error("Editors can't delete records in this CRM");
   const files = await mutate((db) => {
     const list = db.records[crm.id]?.[mod.key];
     if (list) db.records[crm.id][mod.key] = list.filter((r) => r.id !== rid);
@@ -167,7 +168,8 @@ export async function moveStage(slug: string, moduleKey: string, rid: string, st
 const MAX_BULK = 500;
 
 export async function bulkDelete(slug: string, moduleKey: string, ids: string[]): Promise<ActState> {
-  const { crm, user, mod } = await guard(slug, moduleKey);
+  const { crm, user, mod, role } = await guard(slug, moduleKey);
+  if (!canDelete(role, crm)) return { error: "Editors can't delete records in this CRM. Ask an admin." };
   const want = new Set(ids.slice(0, MAX_BULK));
   if (!want.size) return { error: "Select at least one record." };
   let removed = 0;
@@ -297,7 +299,7 @@ export async function importCsv(slug: string, moduleKey: string, _: ActState, fd
     // Rows that repeat an email or phone already in the CRM (or earlier in the file) are skipped.
     if (skipDupes && (findDuplicate(mod, existing, data) || findDuplicate(mod, created, data))) return void dupes++;
     if (created.length >= room) return void overLimit++;
-    created.push({ id: id("rec_"), data, createdAt: now(), updatedAt: now(), createdBy: user.email, owner: user.email.toLowerCase() });
+    created.push({ id: id("rec_"), data, createdAt: now(), updatedAt: now(), createdBy: user.email, owner: newRecordOwner(crm, user) });
   });
 
   if (created.length) {

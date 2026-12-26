@@ -9,8 +9,8 @@
 
   --color-ink: #0b0d12;
   --color-ink-2: #2b303b;
-  --color-muted: #6b7180;
-  --color-faint: #9aa0ad;
+  --color-muted: #5a606e;
+  --color-faint: #6b7180;
   --color-line: #e8e8e3;
   --color-line-strong: #d9d9d2;
   --color-paper: #f7f7f4;
@@ -18,11 +18,11 @@
   --color-brand: #3355ff;
   --color-brand-ink: #1d3ad8;
   --color-brand-soft: #ecf0ff;
-  --color-mint: #0fa47a;
+  --color-mint: #0a7a5a;
   --color-mint-soft: #e3f7ef;
-  --color-amber: #c98500;
+  --color-amber: #8f5e00;
   --color-amber-soft: #fff4d6;
-  --color-coral: #e5483a;
+  --color-coral: #c5352a;
   --color-coral-soft: #fdecea;
   --color-night: #07080c;
 
@@ -40,6 +40,9 @@
 }
 
 @layer components {
+  /* First Tab stop on every page: jumps past the menu. */
+  .skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; transform: translateY(-200%); padding: 10px 16px; border-radius: 10px; background: var(--color-ink); color: white; font-size: 14px; }
+  .skip-link:focus { transform: none; }
   .display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
   .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--card-r, var(--radius-xl)); box-shadow: var(--shadow-card); }

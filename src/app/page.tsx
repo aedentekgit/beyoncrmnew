@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowRight, Globe, KeyRound, Lock, ScrollText, Shield, ShieldCheck, Sparkles, Wand2, Rocket, Layers, Fingerprint, Server, Check, Minus,
+  ArrowRight, Globe, KeyRound, Lock, ScrollText, Shield, ShieldCheck, Sparkles, Wand2, Rocket, Layers, Fingerprint, Users, Check, Minus,
 } from "lucide-react";
 import { Logo, LinkButton } from "@/components/ui";
 import { PricingGrid } from "@/components/pricing";
@@ -40,7 +40,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           </div>
         </header>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-28 text-center">
+        <div id="main" className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-28 text-center">
           <div className="rise inline-flex items-center gap-2 h-8 px-3 rounded-full border border-white/15 bg-white/[.04] text-[13px] text-white/80">
             <Sparkles className="size-3.5 text-[#8ea2ff]" /> Describe your business. Get a working CRM.
           </div>
@@ -55,7 +55,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <LinkButton href="/signup" variant="light" size="lg">Build your CRM free <ArrowRight className="size-4" /></LinkButton>
             <LinkButton href="#how" size="lg" className="bg-white/[.06] border border-white/15 hover:bg-white/10">See how it works</LinkButton>
           </div>
-          <div className="rise mt-5 text-[13px] text-white/45" style={{ animationDelay: "220ms" }}>No card needed · Live on yourname.beyoncrm.app in under 5 minutes</div>
+          <div className="rise mt-5 text-[13px] text-white/45" style={{ animationDelay: "220ms" }}>Free to build, no card needed · Publish to yourname.beyoncrm.app on a paid plan</div>
 
           <ProductShot />
         </div>
@@ -65,9 +65,9 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <section className="border-b border-line bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           {[
-            ["< 5 min", "from idea to a live CRM"],
+            ["Minutes", "from an idea to a working CRM"],
             ["AES-256", "encryption for sensitive fields"],
-            ["3 regions", "EU, US and India hosting"],
+            ["Daily", "backups of your records"],
             ["0 lines", "of code to get started"],
           ].map(([a, b]) => (
             <div key={a}>
@@ -88,7 +88,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           {[
             { icon: Wand2, step: "01", title: "Describe", body: "Tell BeyonCRM what you sell and how you work. It drafts your modules, fields and pipeline, or start from a proven template." },
             { icon: Layers, step: "02", title: "Shape", body: "Rename, add and reorder fields. Turn any choice field into a kanban pipeline. Mark personal data sensitive with one switch." },
-            { icon: Rocket, step: "03", title: "Ship", body: "Publish to your free link or your own domain with SSL. Invite your team. Every publish is a version you can roll back." },
+            { icon: Rocket, step: "03", title: "Ship", body: "Publish to your own link or your own domain with SSL. Invite your team. Every publish is a version you can roll back." },
           ].map(({ icon: I, step, title, body }) => (
             <div key={step} className="card p-7">
               <div className="flex items-center justify-between">
@@ -116,10 +116,10 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             {[
               { icon: Lock, t: "Field-level encryption", b: "Phone numbers, IDs and tax numbers are encrypted with AES-256-GCM and a key per CRM. Lists show them masked." },
               { icon: Fingerprint, t: "Two-factor sign-in", b: "Authenticator-app MFA for every user, and a switch to require it across your whole team." },
-              { icon: ScrollText, t: "Tamper-evident audit log", b: "Every sign-in, edit, export, reveal and publish is recorded with who, when and from where." },
+              { icon: ScrollText, t: "Audit log", b: "Edits, exports, reveals, publishes and support visits are recorded with who, when and from where." },
               { icon: Shield, t: "IP allowlist", b: "Lock your CRM to your office or VPN ranges. Requests from anywhere else are refused." },
               { icon: KeyRound, t: "GDPR & DPDP tools", b: "One-click export of all data, erase a person on request, retention windows and consent tracking." },
-              { icon: Server, t: "Data residency", b: "Keep data in the EU, the US or India. Business plans get a dedicated server and database." },
+              { icon: Users, t: "Roles and field access", b: "Owners, admins, editors and viewers. Choose who can see each field and who can delete records." },
             ].map(({ icon: I, t, b }) => (
               <div key={t} className="rounded-2xl border border-white/10 bg-white/[.03] p-6">
                 <I className="size-5 text-[#8ea2ff]" />
@@ -137,11 +137,11 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <div className="eyebrow">Hosting & domains</div>
           <h2 className="mt-3 text-[40px] leading-[1.05] tracking-[-0.03em] font-semibold">Your brand on the address bar.</h2>
           <p className="mt-5 text-muted text-[16px] leading-relaxed max-w-lg">
-            Every CRM gets a free <span className="font-mono text-ink text-[14px]">yourname.beyoncrm.app</span> link. On a paid plan, connect
+            Every CRM gets its own <span className="font-mono text-ink text-[14px]">yourname.beyoncrm.app</span> link. On a paid plan, connect
             <span className="font-mono text-ink text-[14px]"> crm.yourcompany.com</span> with two DNS records and we issue the SSL certificate automatically.
           </p>
           <ul className="mt-7 space-y-3 text-[15px]">
-            {["Automatic HTTPS on every domain", "Daily backups and one-click restore", "Versioned publishes with instant rollback", "Dedicated servers on Business"].map((x) => (
+            {["Automatic HTTPS on every domain", "Daily backups of your records", "Versioned publishes with instant rollback", "Export everything, any time"].map((x) => (
               <li key={x} className="flex gap-3"><Check className="size-5 text-mint shrink-0" /> {x}</li>
             ))}
           </ul>
@@ -181,7 +181,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
                   ["Real CRM engine: pipelines, relations, roles", true, true, false],
                   ["Security pack on every paid plan", true, false, false],
                   ["Hosted, with your own domain", true, true, true],
-                  ["Drop to code when you need to", true, true, true],
+                  ["REST API and webhooks", true, true, true],
                 ].map(([label, ...cols]) => (
                   <tr key={label as string} className="border-t border-line">
                     <td className="py-3.5 text-ink-2">{label}</td>
@@ -222,8 +222,8 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <footer className="border-t border-line">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4 text-[13px] text-muted">
           <Logo />
-          <div className="flex gap-6">
-            <a href="#security">Security</a><a href="#pricing">Pricing</a><Link href="/login">Sign in</Link>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <a href="#security">Security</a><a href="#pricing">Pricing</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/login">Sign in</Link>
           </div>
           <div>© {new Date().getFullYear()} BeyonCRM</div>
         </div>

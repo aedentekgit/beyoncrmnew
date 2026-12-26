@@ -21,7 +21,7 @@ export function AdminTopbar({ email }: { email: string }) {
     <div className="sticky top-0 z-20 h-14 border-b border-[#e3e7ef] bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
       <div className="h-full max-w-[1320px] mx-auto px-5 sm:px-8 xl:px-10 flex items-center gap-3">
         <nav aria-label="Breadcrumb" className="min-w-0 flex items-center gap-1.5 text-[13.5px]">
-          <span className="max-sm:hidden text-[#8a93a8]">{group}</span>
+          <span className="max-sm:hidden text-[#667085]">{group}</span>
           <ChevronRight className="max-sm:hidden size-3.5 text-[#c2c8d4]" />
           {deeper ? (
             <>

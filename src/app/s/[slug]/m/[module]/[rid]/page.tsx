@@ -7,7 +7,7 @@ import { CONSENT_SOURCES, canSee, crmLocale, display, listRecords, moduleOf, rec
 import { ownerOf, relatedLists } from "@/lib/records-core";
 import { formatDateTime, formatDayShort, todayIn } from "@/lib/format";
 import { read } from "@/lib/db";
-import { canEdit, runtimeAccess } from "@/lib/runtime";
+import { canDelete, canEdit, runtimeAccess } from "@/lib/runtime";
 import { Blocked, RuntimeShell } from "@/components/runtime-shell";
 import { RecordForm } from "@/components/record-form";
 import { ActionForm, IconSubmit, Submit } from "@/components/form";
@@ -74,7 +74,7 @@ export default async function RecordPage({ params }: { params: Promise<{ slug: s
         <Link href={`${base}/m/${mod.key}`} className="text-sm text-muted inline-flex items-center gap-1.5 hover:text-ink"><ArrowLeft className="size-4" /> {mod.name}</Link>
         <div className="flex flex-wrap items-center gap-3 mt-3 mb-6">
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{recordTitle(crm, mod, rec)}</h1>
-          {editable && <form action={deleteRecord.bind(null, slug, mod.key, rid)} className="ml-auto"><Submit variant="ghost" confirm={{ title: `Delete this ${mod.singular.toLowerCase()}?`, body: `“${recordTitle(crm, mod, rec)}” and its notes, tasks and files are deleted for the whole team. This can't be undone.`, confirmLabel: "Delete" }}><Trash2 className="size-3.5" /> Delete</Submit></form>}
+          {canDelete(role, crm) && <form action={deleteRecord.bind(null, slug, mod.key, rid)} className="ml-auto"><Submit variant="ghost" confirm={{ title: `Delete this ${mod.singular.toLowerCase()}?`, body: `“${recordTitle(crm, mod, rec)}” and its notes, tasks and files are deleted for the whole team. This can't be undone.`, confirmLabel: "Delete" }}><Trash2 className="size-3.5" /> Delete</Submit></form>}
         </div>
         <div className="-mt-3 mb-5 flex flex-wrap items-center gap-2 text-sm text-muted">
           <User className="size-4" /> Owner

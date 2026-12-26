@@ -14,10 +14,12 @@ type R = { error?: string; ok?: string } | undefined;
  * The table view of a module. Column headers sort; with edit rights, rows can be selected for
  * bulk delete or for setting a choice / yes-no field on all of them at once.
  */
-export function RecordTable({ columns, rows, editable, bulkFields, onDelete, onSet, noun }: {
+export function RecordTable({ columns, rows, editable, deletable = editable, bulkFields, onDelete, onSet, noun }: {
   columns: Column[];
   rows: Row[];
   editable: boolean;
+  /** Show the bulk delete button. */
+  deletable?: boolean;
   bulkFields: BulkField[];
   onDelete: (ids: string[]) => Promise<R>;
   onSet: (ids: string[], key: string, value: string) => Promise<R>;
@@ -65,7 +67,7 @@ export function RecordTable({ columns, rows, editable, bulkFields, onDelete, onS
               <span className="w-px h-5 bg-line mx-1" />
             </>
           )}
-          <button type="button" disabled={pending}
+          <button type="button" disabled={pending} hidden={!deletable}
             onClick={async () => {
               const ids = [...sel];
               const ok = await confirmDialog({

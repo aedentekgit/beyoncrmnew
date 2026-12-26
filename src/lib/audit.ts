@@ -1,6 +1,8 @@
 import "server-only";
 import { id, mutate, now } from "./db";
+import { superAdminEmail } from "./admin-token";
 import { clientIp } from "./auth";
+import { pushAudit } from "./saas-core";
 
 export async function audit(
   crmId: string | null,
@@ -10,8 +12,9 @@ export async function audit(
   meta?: Record<string, unknown>,
 ) {
   const ip = await clientIp().catch(() => undefined);
+  // Work done in super admin mode is labelled, so a customer can tell it from their own team's.
+  const who = (await superAdminEmail()) === actor && !action.startsWith("admin.") ? `${actor} (super admin)` : actor;
   await mutate((db) => {
-    db.audit.push({ id: id("evt_"), crmId, actor, action, target, ip, at: now(), meta });
-    if (db.audit.length > 50_000) db.audit.splice(0, db.audit.length - 50_000);
+    db.audit = pushAudit(db.audit, { id: id("evt_"), crmId, actor: who, action, target, ip, at: now(), meta });
   });
 }

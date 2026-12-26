@@ -50,9 +50,15 @@ Keep keys in `.env` (never committed) or in Coolify's environment variables:
 
 ## Storage
 
-v0.1 uses one JSON file with atomic writes so it runs with zero infrastructure. All access goes through `src/lib/db.ts` (`read` / `mutate`), which is where the Postgres adapter goes next (schema per tenant on Starter/Pro, own database on Business). Don't put real customer data on the JSON store beyond a pilot.
+v0.1 uses one JSON file with atomic writes so it runs with zero infrastructure. All access goes through `src/lib/db.ts` (`read` / `mutate`), which is where the Postgres adapter goes next. Don't put real customer data on the JSON store beyond a pilot.
 
 Background jobs (`src/lib/jobs.ts`, started from `src/instrumentation.ts`) run hourly: task reminders for due and overdue tasks, data-retention purges for every CRM, and one copy of the data file per day in `data/backups/` (newest 14 kept).
+
+## Access rules
+
+- **Teams.** An invite is tied to an email address. It lets someone in once they confirmed that address, or opened the invite's private link (`/join`).
+- **Plans.** A CRM is open to its team while it is published *and* on a paid plan (`isOnline` in `src/lib/plans.ts`). When a plan ends it goes offline and nothing is deleted. Owners and admins can always get in.
+- **Super admin.** From `/admin` the platform owner can open any CRM with full access for 4 hours (`src/lib/admin-token.ts`). Every action is logged in that CRM as "(super admin)".
 
 ## Project layout
 

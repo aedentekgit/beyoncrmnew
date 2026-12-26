@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { CheckCircle2, CircleAlert } from "lucide-react";
-import { adminTwoFactor, requireAdmin } from "@/lib/admin";
+import { CheckCircle2, CircleAlert, Download } from "lucide-react";
+import { adminLocale, adminTwoFactor, requireAdmin } from "@/lib/admin";
+import { listBackups } from "@/lib/backups";
+import { formatDateTime } from "@/lib/format";
+import { paymentProvider } from "@/lib/billing";
+import { mailEnabled } from "@/lib/mail";
+import { ActionForm } from "@/components/form";
+import { makeBackup, restoreFromBackup } from "@/app/admin/actions";
 import { CNAME_TARGET, PLATFORM_DOMAIN } from "@/lib/crm";
 import { FILES_DIR } from "@/lib/db";
 import { AdminHeader, Stat } from "@/components/admin-ui";
@@ -31,6 +37,8 @@ export default async function System() {
   let version = "unknown";
   try { version = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8")).version; } catch {}
   const mem = process.memoryUsage().rss;
+  const backups = listBackups();
+  const loc = adminLocale();
 
   const checks: [string, boolean, string][] = [
     ["Master key", !!process.env.BEYONCRM_MASTER_KEY, process.env.BEYONCRM_MASTER_KEY ? "Set. Never change it once real data exists." : "Not set: production refuses to run without it."],
@@ -38,7 +46,9 @@ export default async function System() {
     ["Root domain", true, `${PLATFORM_DOMAIN} (customer CNAME target: ${CNAME_TARGET})`],
     ["Admin sign-in", true, `${admin.email}. Change it with npm run admin:setup.`],
     ["Admin two-factor", adminTwoFactor(), adminTwoFactor() ? "On" : "Off: run npm run admin:setup to turn it on."],
-    ["Storage", true, "JSON file. Fine for a pilot; move to Postgres before real customer data (docs/DECISIONS.md)."],
+    ["Email", mailEnabled(), mailEnabled() ? "Connected" : "Not connected: confirmations, invites and password resets can't be sent. Add Resend in Integrations."],
+    ["Payments", !!paymentProvider(), paymentProvider() ? `Connected (${paymentProvider()})` : "Not connected: customers can't upgrade by themselves. You can still set plans by hand."],
+    ["Storage", dataBytes < 100 * 1048576, `One data file (${size(dataBytes)}). Good for a pilot. Move to Postgres before it reaches 100 MB.`],
   ];
 
   return (
@@ -62,6 +72,37 @@ export default async function System() {
           ))}
         </ul>
         <p className="text-[12.5px] text-faint mt-4">Server settings like these live in the environment (<span className="font-mono">.env.local</span> or your host&rsquo;s secrets) and need a restart to change. API keys can be managed in Integrations.</p>
+      </section>
+      <section className="card p-6 mt-6">
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex-1 min-w-[240px]">
+            <div className="font-semibold">Backups</div>
+            <p className="text-[13px] text-muted mt-0.5">A copy of the data file is made every day and the newest 14 are kept. They hold every customer&rsquo;s data, so store downloads safely. Uploaded files aren&rsquo;t included.</p>
+          </div>
+          <ActionForm action={makeBackup} submit="Back up now" variant="secondary" />
+        </div>
+        {backups.length === 0 ? <p className="mt-4 text-sm text-muted">No backups yet. The first one is made within a minute of the server starting.</p> : (
+          <ul className="mt-4 divide-y divide-line text-sm">
+            {backups.map((b) => (
+              <li key={b.name} className="py-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="font-medium">{formatDateTime(b.at, loc)}</span>
+                  <span className="text-muted">{b.kind} · {size(b.bytes)}</span>
+                  <a href={`/admin/backups/${b.name}`} className="ml-auto inline-flex items-center gap-1.5 text-brand font-medium hover:underline"><Download className="size-3.5" /> Download</a>
+                </div>
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-[13px] text-muted hover:text-ink w-fit">Restore this backup…</summary>
+                  <div className="mt-2 rounded-xl border border-coral/30 bg-coral-soft/50 p-4">
+                    <p className="text-[13px] text-ink-2 mb-3">Everything every customer changed after this backup is replaced, including plans. A copy of today&rsquo;s data is saved first, API keys stay as they are, and everyone signs in again.</p>
+                    <ActionForm action={restoreFromBackup.bind(null, b.name)} submit="Restore" variant="danger" inline>
+                      <input name="confirm" required autoComplete="off" placeholder="Type RESTORE" aria-label="Type RESTORE to confirm" className="field !w-48" />
+                    </ActionForm>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );

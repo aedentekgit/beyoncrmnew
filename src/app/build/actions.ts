@@ -5,7 +5,7 @@ import { requireCrmOwner, requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { id, now } from "@/lib/db";
 import { aiAvailable, buildQuestions, DEFAULT_QUESTIONS, editSchema, generateSchema, type BuildQuestion } from "@/lib/ai";
-import { coerce, createCrm, sanitizeSchema, updateCrm } from "@/lib/crm";
+import { coerce, createCrm, createProblem, newRecordOwner, sanitizeSchema, updateCrm } from "@/lib/crm";
 import { parseCsv } from "@/lib/csv";
 import { inferSheet, rowInput } from "@/lib/sheet-core";
 import { sameSchema } from "@/lib/schema-diff";
@@ -46,6 +46,8 @@ const StartZ = z.object({
 /** Builds the first draft from the description and the answers, and opens it in the workspace. */
 export async function createFromChat(input: z.infer<typeof StartZ>): Promise<{ id?: string; error?: string }> {
   const user = await requireUser();
+  const problem = createProblem(user);
+  if (problem) return { error: problem };
   const parsed = StartZ.safeParse(input);
   if (!parsed.success) return { error: "Tell me a little more: what you sell and how your team works." };
   const { prompt, answers, name } = parsed.data;
@@ -154,6 +156,8 @@ const SHEET_MAX_BYTES = 5 * 1024 * 1024;
  */
 export async function createFromSheet(fd: FormData): Promise<{ id?: string; error?: string }> {
   const user = await requireUser();
+  const problem = createProblem(user);
+  if (problem) return { error: problem };
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a .csv file." };
   if (!/\.(csv|tsv|txt)$/i.test(file.name)) return { error: "Save the sheet as CSV first (in Excel or Google Sheets: File › Download or Save as › CSV)." };
@@ -177,7 +181,7 @@ export async function createFromSheet(fd: FormData): Promise<{ id?: string; erro
     if (created.length >= room) break;
     const { data, errors } = coerce(crm, mod, rowInput(columns, cells));
     if (Object.keys(errors).length || !Object.keys(data).some((k) => data[k] !== false)) { skipped++; continue; }
-    created.push({ id: id("rec_"), data, createdAt: now(), updatedAt: now(), createdBy: user.email, owner: user.email.toLowerCase() });
+    created.push({ id: id("rec_"), data, createdAt: now(), updatedAt: now(), createdBy: user.email, owner: newRecordOwner(crm, user) });
   }
   const overLimit = Math.max(0, body.length - created.length - skipped);
   await mutate((db) => { (db.records[crm.id] ??= {})[mod.key] = created; });

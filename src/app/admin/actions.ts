@@ -3,15 +3,23 @@ import { revalidatePath } from "next/cache";
 import { deleteAppsOf, TotalumError, totalumPing } from "@/lib/totalum";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEFAULT_GEMINI_MODEL, geminiError } from "@/lib/ai";
+import { redirect } from "next/navigation";
 import { adminAudit, requireAdminAction } from "@/lib/admin";
+import { startSuperAdmin } from "@/lib/admin-token";
+import { audit } from "@/lib/audit";
+import { issueToken } from "@/lib/auth";
+import { backupNow, restoreBackup } from "@/lib/backups";
+import { endSubscription } from "@/lib/billing";
+import { hashPassword, randomToken } from "@/lib/crypto";
 import { config, saveSetting, SETTINGS, settingDef, type SettingGroup, type SettingKey } from "@/lib/config";
-import { mutate, now, read } from "@/lib/db";
-import { sendMail } from "@/lib/mail";
+import { id, mutate, now, read } from "@/lib/db";
+import { appUrl, sendMail } from "@/lib/mail";
+import { changeUserEmail, hasSubscription } from "@/lib/saas-core";
 import { dropCrm, removeCrmFiles } from "@/lib/purge";
 import { paddle, type PaddleError } from "@/lib/paddle";
-import type { PlanId } from "@/lib/types";
+import type { PlanId, User } from "@/lib/types";
 
-export type AdminState = { error?: string; ok?: string } | undefined;
+export type AdminState = { error?: string; ok?: string; link?: string } | undefined;
 
 const refresh = () => revalidatePath("/admin", "layout");
 
@@ -221,7 +229,7 @@ export async function resetUserMfa(userId: string): Promise<void> {
   const { admin, user } = await targetUser(userId);
   await mutate((db) => {
     const u = db.users.find((x) => x.id === userId);
-    if (u) { u.mfaEnabled = false; delete u.mfaSecret; }
+    if (u) { u.mfaEnabled = false; delete u.mfaSecret; delete u.recoveryCodes; }
     db.sessions = db.sessions.filter((s) => s.userId !== userId);
   });
   await adminAudit(admin, "user.mfa_reset", user.email);
@@ -248,9 +256,14 @@ export async function setCrmPlan(crmId: string, _: AdminState, fd: FormData): Pr
   if (before.plan === target) return { ok: "No change." };
   await mutate((db) => { const c = db.crms.find((x) => x.id === crmId); if (c) { c.plan = target; c.updatedAt = now(); } });
   await adminAudit(admin, "crm.plan_set", before.name, { crmId, from: before.plan, to: target });
+  await audit(crmId, `${admin.email} (super admin)`, "plan.changed", target, { from: before.plan });
   refresh();
   revalidatePath("/app", "layout");
-  return { ok: `Plan set to ${target}. This doesn't create or change a Stripe subscription.` };
+  return {
+    ok: hasSubscription(before)
+      ? `Plan set to ${target}. Their subscription still charges for the old plan, and its next payment event can switch the plan back.`
+      : `Plan set to ${target}. Nobody is charged for it.`,
+  };
 }
 
 export async function suspendCrm(crmId: string, _: AdminState, fd: FormData): Promise<AdminState> {
@@ -301,6 +314,131 @@ export async function suspendCrmNow(crmId: string): Promise<void> {
   revalidatePath("/s/[slug]", "layout");
 }
 
+// ---- Super admin mode ----------------------------------------------------------------------------
+
+/**
+ * Opens a customer's CRM with full access, as its owner would see it. It lasts 4 hours or until
+ * "Exit". The visit is written to the CRM's own audit log too, where its owner can see it.
+ */
+export async function openCrmAsSuperAdmin(crmId: string, where: "crm" | "manage" | "builder"): Promise<void> {
+  const admin = await requireAdminAction();
+  const crm = read().crms.find((c) => c.id === crmId);
+  if (!crm) redirect("/admin/crms");
+  await startSuperAdmin(admin.email);
+  await adminAudit(admin, "crm.opened", crm.name, { crmId });
+  await audit(crmId, `${admin.email} (super admin)`, "support.opened");
+  redirect(crm.kind === "custom" || where === "builder" ? `/build/${crmId}` : where === "manage" ? `/app/crm/${crmId}` : `/s/${crm.slug}`);
+}
+
+// ---- Accounts -----------------------------------------------------------------------------------
+
+const RESET_DAYS = 3;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Emails a link to choose a password, or returns it for the admin to pass on when email isn't set up. */
+async function passwordLink(user: Pick<User, "id" | "email" | "name">, isNew: boolean) {
+  const link = `${await appUrl()}/reset?token=${await issueToken(user.id, "reset", RESET_DAYS * 24 * 60)}`;
+  const r = await sendMail({
+    to: user.email,
+    subject: isNew ? "Your BeyonCRM account is ready" : "Choose a new BeyonCRM password",
+    text: `Hi ${user.name.split(" ")[0]},\n\n${isNew ? "We made a BeyonCRM account for you. Choose a password to start:" : "Choose a new password for your BeyonCRM account here:"}\n\n${link}\n\nThe link works once and for ${RESET_DAYS} days.`,
+  });
+  return r.sent ? { ok: `A link to choose a password was emailed to ${user.email}.` } : { ok: `The email wasn't sent. Give this link to ${user.email} yourself. It works once, for ${RESET_DAYS} days, and lets whoever opens it into the account:`, link };
+}
+
+/** Makes an account for a customer. They choose their own password, so the admin never knows it. */
+export async function createUserAccount(_: AdminState, fd: FormData): Promise<AdminState> {
+  const admin = await requireAdminAction();
+  const name = String(fd.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  if (name.length < 2) return { error: "Enter their name." };
+  if (!EMAIL.test(email)) return { error: "Enter a valid email." };
+  const user: User = { id: id("usr_"), email, name, passwordHash: hashPassword(randomToken(32)), mfaEnabled: false, emailVerified: false, createdAt: now() };
+  const made = await mutate((db) => (db.users.some((u) => u.email === email) ? false : !!db.users.push(user)));
+  if (!made) return { error: "An account with this email already exists." };
+  await adminAudit(admin, "user.created", email);
+  const r = await passwordLink(user, true);
+  refresh();
+  return { ...r, ok: `Account made for ${email}. ${r.ok}` };
+}
+
+export async function sendPasswordLink(userId: string, _: AdminState, _fd: FormData): Promise<AdminState> {
+  const { admin, user } = await targetUser(userId);
+  await adminAudit(admin, "user.password_link", user.email);
+  return passwordLink(user, false);
+}
+
+/** Changes someone's name or email. A changed email moves their teams, tasks and records with it. */
+export async function updateUserAccount(userId: string, _: AdminState, fd: FormData): Promise<AdminState> {
+  const { admin, user } = await targetUser(userId);
+  const name = String(fd.get("name") || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  if (name.length < 2) return { error: "Enter their name." };
+  if (!EMAIL.test(email)) return { error: "Enter a valid email." };
+  if (name === user.name && email === user.email) return { ok: "Nothing changed." };
+  const old = user.email;
+  const r = await mutate((db) => {
+    if (email !== old) {
+      const c = changeUserEmail(db, userId, email);
+      if ("error" in c) return c;
+    }
+    const u = db.users.find((x) => x.id === userId);
+    if (u) u.name = name;
+    return null;
+  });
+  if (r) return r;
+  await adminAudit(admin, "user.updated", email, { ...(email !== old && { emailFrom: old }) });
+  if (email !== old) await sendMail({ to: old, subject: "Your BeyonCRM email was changed", text: `A BeyonCRM administrator changed your account's email to ${email}. If you didn't ask for this, contact support now.` });
+  refresh();
+  revalidatePath("/app", "layout");
+  return { ok: email !== old ? "Saved. They sign in with the new email from now on." : "Saved." };
+}
+
+/** For when the confirmation email can't reach them and the admin checked the address another way. */
+export async function confirmUserEmail(userId: string): Promise<void> {
+  const { admin, user } = await targetUser(userId);
+  await mutate((db) => { const u = db.users.find((x) => x.id === userId); if (u) u.emailVerified = true; });
+  await adminAudit(admin, "user.email_confirmed", user.email);
+  refresh();
+  revalidatePath("/s/[slug]", "layout");
+}
+
+// ---- Backups ----------------------------------------------------------------------------------------
+
+export async function makeBackup(_: AdminState, _fd: FormData): Promise<AdminState> {
+  const admin = await requireAdminAction();
+  try {
+    const name = backupNow();
+    await adminAudit(admin, "backup.created", name);
+    refresh();
+    return { ok: "Backup made. Download it to keep a copy away from this server." };
+  } catch (e) {
+    console.error("[backup]", e);
+    return { error: "The backup couldn't be made. Check the server's disk space." };
+  }
+}
+
+export async function restoreFromBackup(name: string, _: AdminState, fd: FormData): Promise<AdminState> {
+  const admin = await requireAdminAction();
+  if (String(fd.get("confirm") || "").trim() !== "RESTORE") return { error: "Type RESTORE in capitals to confirm." };
+  try {
+    const r = await restoreBackup(name);
+    await adminAudit(admin, "backup.restored", name, { safetyCopy: r.safetyCopy });
+    revalidatePath("/", "layout");
+    return { ok: `Restored. What was there before is saved as ${r.safetyCopy}. Everyone needs to sign in again.` };
+  } catch (e) {
+    console.error("[backup] restore", e);
+    return { error: `Nothing was changed: ${(e as Error).message}` };
+  }
+}
+
+/** Ends the subscriptions of CRMs that are about to be deleted. If one can't be ended, nothing is deleted. */
+async function stopPaying(crms: Parameters<typeof endSubscription>[0][], back: string) {
+  let failed = false;
+  for (const c of crms) await endSubscription(c).catch(() => { failed = true; });
+  if (failed) redirect(`${back}?problem=subscription`);
+}
+
 // ---- Delete -------------------------------------------------------------------------------------
 
 /**
@@ -314,6 +452,8 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   const email = user.email.toLowerCase();
   const ownedCrms = read().crms.filter((c) => c.ownerId === userId);
   const owned = ownedCrms.map((c) => ({ id: c.id, name: c.name }));
+  // Every subscription has to end first, so nobody keeps paying for a deleted CRM.
+  await stopPaying(ownedCrms, `/admin/users/${userId}`);
   for (const c of ownedCrms) await deleteAppsOf(c);
   await mutate((db) => {
     for (const c of owned) dropCrm(db, c.id);
@@ -328,6 +468,7 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   await adminAudit(admin, "user.deleted", user.email, { crmsDeleted: owned.map((c) => c.name) });
   refresh();
   revalidatePath("/s/[slug]", "layout");
+  redirect("/admin/users");
 }
 
 /** Deletes a CRM for good with all its records, notes, files and audit log. */
@@ -336,6 +477,7 @@ export async function deleteCrmNow(crmId: string): Promise<void> {
   const crm = read().crms.find((c) => c.id === crmId);
   if (!crm) return;
   const owner = read().users.find((u) => u.id === crm.ownerId)?.email;
+  await stopPaying([crm], `/admin/crms/${crmId}`);
   await deleteAppsOf(crm);
   await mutate((db) => dropCrm(db, crmId));
   await removeCrmFiles(crmId);
@@ -343,4 +485,5 @@ export async function deleteCrmNow(crmId: string): Promise<void> {
   refresh();
   revalidatePath("/s/[slug]", "layout");
   revalidatePath("/app", "layout");
+  redirect("/admin/crms");
 }

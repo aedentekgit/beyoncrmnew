@@ -21,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // before React loads. It only silences attribute mismatches on these two tags, not their children.
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning>
+        <a href="#main" className="skip-link">Skip to content</a>
         <Suspense><NavProgress /></Suspense>
         {children}
         <ConfirmHost />

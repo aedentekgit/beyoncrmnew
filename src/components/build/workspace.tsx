@@ -224,7 +224,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
         ) : (
           <>
             {/* Middle: chat or the module editor */}
-            <main className={clsx("min-w-0 flex flex-col bg-white border-r border-black/[.06]",
+            <main id="main" className={clsx("min-w-0 flex flex-col bg-white border-r border-black/[.06]",
               pane === "preview" ? "max-lg:hidden" : "max-lg:flex-1",
               pane === "modules" ? "lg:w-[560px] xl:w-[620px]" : "lg:w-[440px] xl:w-[480px]", "shrink-0")}>
               {/* Phone/tablet: switch panes here, since the side menu is hidden */}

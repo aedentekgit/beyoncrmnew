@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { Ban, ExternalLink, Eye, RotateCcw, Trash2 } from "lucide-react";
+import { Ban, Eye, LogIn, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { adminLocale, requireAdmin } from "@/lib/admin";
 import { read } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { PLANS } from "@/lib/plans";
+import { isOnline, PLANS } from "@/lib/plans";
+import { hasSubscription } from "@/lib/saas-core";
 import { IconSubmit } from "@/components/form";
 import { AdminHeader, Chip, iconBtn, inDateRange, paginate, Pagination } from "@/components/admin-ui";
 import { AdminFilters } from "@/components/admin-filters";
 import { AdminPlanSelect } from "@/components/admin-plan-select";
-import { deleteCrmNow, setCrmPlan, suspendCrmNow, unsuspendCrm } from "@/app/admin/actions";
+import { deleteCrmNow, openCrmAsSuperAdmin, setCrmPlan, suspendCrmNow, unsuspendCrm } from "@/app/admin/actions";
 
 export const metadata = { title: "CRMs" };
 
@@ -88,27 +89,28 @@ export default async function Crms({ searchParams }: { searchParams: Promise<SP>
                         <span className="size-9 rounded-lg grid place-items-center text-white text-[13.5px] font-semibold shrink-0" style={{ background: c.color }}>{c.name.slice(0, 1).toUpperCase()}</span>
                         <span className="min-w-0">
                           <span className="block font-medium group-hover:underline truncate">{c.name}</span>
-                          <span className="block text-[12.5px] text-[#7a8399] truncate">{c.slug}</span>
+                          <span className="block text-[12.5px] text-[#667085] truncate">{c.slug}</span>
                         </span>
                       </Link>
                     </td>
                     <td className="px-5 py-3 max-w-[240px]">
-                      {owner ? <Link href={`/admin/users/${owner.id}`} className="text-[#3b455e] hover:underline truncate block">{owner.email}</Link> : <span className="text-[#a3abbd]">Deleted account</span>}
+                      {owner ? <Link href={`/admin/users/${owner.id}`} className="text-[#3b455e] hover:underline truncate block">{owner.email}</Link> : <span className="text-[#687085]">Deleted account</span>}
                     </td>
                     <td className="px-5 py-3"><AdminPlanSelect crmName={c.name} plan={c.plan} plans={planList} action={setCrmPlan.bind(null, c.id)} /></td>
                     <td className="px-5 py-3 tabular-nums">{n.toLocaleString()}</td>
                     <td className="px-5 py-3 tabular-nums">{c.members.length + 1}</td>
                     <td className="px-5 py-3 text-[#3b455e] max-w-[200px] truncate">
-                      {domain ?? (c.domains.length ? <Chip tone="amber">Waiting for DNS</Chip> : <span className="text-[#a3abbd]">Free link</span>)}
+                      {domain ?? (c.domains.length ? <Chip tone="amber">Waiting for DNS</Chip> : <span className="text-[#687085]">Free link</span>)}
                     </td>
                     <td className="px-5 py-3 text-[#3b455e] whitespace-nowrap tabular-nums">{formatDate(c.createdAt, loc)}</td>
                     <td className="px-5 py-3">
-                      {c.suspended ? <Chip tone="red">Suspended</Chip> : c.status === "live" ? <Chip tone="green">Live</Chip> : <Chip tone="amber">Draft</Chip>}
+                      {c.suspended ? <Chip tone="red">Suspended</Chip> : isOnline(c) ? <Chip tone="green">Live</Chip> : c.status === "live" ? <Chip tone="amber">Offline: no paid plan</Chip> : <Chip tone="amber">Draft</Chip>}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-0.5">
                         <Link href={`/admin/crms/${c.id}`} className={iconBtn} aria-label={`View ${c.name}`} title="View details"><Eye className="size-4" /></Link>
-                        <a href={`/s/${c.slug}`} target="_blank" rel="noreferrer" className={iconBtn} aria-label={`Open ${c.name}'s sign-in page`} title="Open its sign-in page"><ExternalLink className="size-4" /></a>
+                        <form action={openCrmAsSuperAdmin.bind(null, c.id, "crm")}><button className={iconBtn} aria-label={`Open ${c.name} as super admin`} title="Open the CRM"><LogIn className="size-4" /></button></form>
+                        <form action={openCrmAsSuperAdmin.bind(null, c.id, "manage")}><button className={iconBtn} aria-label={`Manage ${c.name}'s settings`} title="Manage settings, team and billing"><Settings2 className="size-4" /></button></form>
                         {c.suspended ? (
                           <form action={unsuspendCrm.bind(null, c.id)}>
                             <IconSubmit label="Restore access" className={iconBtn}
@@ -126,7 +128,7 @@ export default async function Crms({ searchParams }: { searchParams: Promise<SP>
                         )}
                         <form action={deleteCrmNow.bind(null, c.id)}>
                           <IconSubmit label="Delete CRM" className={`${iconBtn} hover:!bg-[#fdecea] hover:!text-[#c2362b]`}
-                            confirm={{ title: `Delete ${c.name}?`, body: `This deletes the CRM, its ${n.toLocaleString()} record${n === 1 ? "" : "s"}, notes, files and audit log, and its link stops working for the whole team. It can't be undone.`, confirmLabel: "Delete CRM" }}>
+                            confirm={{ title: `Delete ${c.name}?`, body: `This deletes the CRM, its ${n.toLocaleString()} record${n === 1 ? "" : "s"}, notes, files and audit log, and its link stops working for the whole team.${hasSubscription(c) ? " Its paid subscription is cancelled now." : ""} It can't be undone.`, confirmLabel: "Delete CRM" }}>
                             <Trash2 className="size-4" />
                           </IconSubmit>
                         </form>

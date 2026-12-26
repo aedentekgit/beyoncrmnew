@@ -9,7 +9,7 @@ export default async function RuntimeLogin({ params, searchParams }: { params: P
   const { crm, base } = await resolveCrm(slug);
   return (
     <div className="min-h-screen grid place-items-center bg-paper px-4">
-      <div className="w-full max-w-[380px]">
+      <main id="main" className="w-full max-w-[380px]">
         <div className="flex items-center gap-2.5 mb-8">
           <CrmMark name={crm?.name ?? "BeyonCRM"} color={crm?.color ?? "#0b0d12"} src={crm ? logoUrl(crm, base) : undefined} className="size-9 rounded-xl" />
           <span className="font-semibold text-lg tracking-tight">{crm?.name ?? "BeyonCRM"}</span>
@@ -23,7 +23,7 @@ export default async function RuntimeLogin({ params, searchParams }: { params: P
           ]}
           aside={<div className="text-right -mt-1"><a href="/forgot" className="text-[13px] text-muted hover:text-ink underline underline-offset-4">Forgot password?</a></div>} />
         <p className="text-[13px] text-faint mt-6">No account yet? <a className="text-brand" href={`/signup?next=${encodeURIComponent(base || "/")}`}>Create one</a> with your invited email.</p>
-      </div>
+      </main>
     </div>
   );
 }

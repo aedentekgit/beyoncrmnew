@@ -17,6 +17,8 @@ export function dropCrm(db: Database, crmId: string) {
   db.files = db.files.filter((f) => f.crmId !== crmId);
   db.notifications = db.notifications.filter((n) => n.crmId !== crmId);
   db.views = db.views.filter((v) => v.crmId !== crmId);
+  if (db.automations) delete db.automations[crmId];
+  db.queue = (db.queue ?? []).filter((q) => q.crmId !== crmId);
 }
 
 /** Attachments and the logo live in one folder per CRM. */

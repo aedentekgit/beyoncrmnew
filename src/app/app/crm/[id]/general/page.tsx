@@ -1,5 +1,6 @@
 import { Globe2, Info, Link2, TriangleAlert, UserCog } from "lucide-react";
-import { requireCrmOwner } from "@/lib/auth";
+import { requireCrmOwner, roleFor } from "@/lib/auth";
+import { memberMatches } from "@/lib/saas-core";
 import { crmLocale, PLATFORM_DOMAIN } from "@/lib/crm";
 import { read } from "@/lib/db";
 import { CURRENCIES, DATE_FORMATS, formatDay, formatMoney } from "@/lib/format";
@@ -14,10 +15,10 @@ export const metadata = { title: "General" };
 export default async function General({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, crm } = await requireCrmOwner(id);
-  const owner = crm.ownerId === user.id;
+  const owner = roleFor(crm, user) === "owner";
   const loc = crmLocale(crm);
-  const users = new Set(read().users.map((u) => u.email.toLowerCase()));
-  const candidates = crm.members.filter((m) => users.has(m.email.toLowerCase()));
+  const users = read().users;
+  const candidates = crm.members.filter((m) => users.some((u) => memberMatches(m, u)));
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -79,7 +80,7 @@ export default async function General({ params }: { params: Promise<{ id: string
         <Section title="Transfer ownership" icon={<UserCog />}
           description="Give this CRM to a teammate. They take over the plan, billing, domains and team, and you stay on as an admin.">
           {candidates.length === 0 ? (
-            <p className="text-sm text-muted">Add the person in the Team tab first. They need to have signed up with that email.</p>
+            <p className="text-sm text-muted">Add the person in the Team tab first. They need to have joined with that email.</p>
           ) : (
             <ActionForm action={transferOwnership} hidden={{ crmId: crm.id }} submit="Transfer ownership" variant="secondary" inline
               confirm={{ title: `Transfer ${crm.name}?`, body: "The new owner controls the plan, billing, domains, security and team, and can remove you. Only they can give it back.", confirmLabel: "Transfer" }}>
@@ -98,7 +99,7 @@ export default async function General({ params }: { params: Promise<{ id: string
       {owner ? (
         <section className="card p-6 border-coral/30">
           <div className="flex items-center gap-2.5"><TriangleAlert className="size-[18px] text-coral" /><h2 className="font-semibold">Delete this CRM</h2></div>
-          <p className="text-sm text-muted mt-1">Deletes every record, note, task, file and its audit log. The link and any custom domains stop working for your whole team. This can&rsquo;t be undone. Download an export from the Security tab first if you need the data.</p>
+          <p className="text-sm text-muted mt-1">Deletes every record, note, task, file and its audit log. The link and any custom domains stop working for your whole team. A paid subscription is cancelled straight away. This can&rsquo;t be undone. Download an export from the Security tab first if you need the data.</p>
           <ActionForm action={deleteCrmForm} hidden={{ crmId: crm.id }} submit="Delete forever" variant="danger" inline className="mt-5">
             <div className="min-w-[260px] flex-1">
               <label className="label" htmlFor="confirm-delete">Type <span className="font-mono text-ink">{crm.name}</span> to confirm</label>

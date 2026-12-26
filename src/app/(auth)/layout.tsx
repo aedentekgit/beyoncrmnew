@@ -7,9 +7,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="min-h-screen grid lg:grid-cols-[1fr_1.05fr]">
       <div className="flex flex-col px-4 sm:px-10 py-8">
         <Link href="/"><Logo /></Link>
-        <div className="flex-1 grid place-items-center py-12">
+        <main id="main" className="flex-1 grid place-items-center py-12">
           <div className="w-full max-w-[380px]">{children}</div>
-        </div>
+        </main>
         <div className="text-[12px] text-faint flex items-center gap-1.5"><ShieldCheck className="size-3.5" /> Passwords are hashed with scrypt. Sessions are signed and HTTP-only.</div>
       </div>
       <div className="hidden lg:flex relative bg-night text-white overflow-hidden p-14 flex-col justify-end">

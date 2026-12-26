@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { parseDatabase } from "./saas-core";
 import type { Database } from "./types";
 
 /**
@@ -38,21 +39,42 @@ function load(fresh = false): Database {
   let mtime = 0;
   try {
     mtime = fs.statSync(DB_FILE).mtimeMs;
-  } catch {}
+  } catch (e) {
+    // Only a file that really isn't there means "new installation". Any other error must not look like one.
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw unreadable(e);
+    state.cache ??= empty();
+    state.mtime = 0;
+    return state.cache;
+  }
   if (state.cache && mtime === state.mtime) return state.cache;
   try {
-    state.cache = { ...empty(), ...JSON.parse(fs.readFileSync(DB_FILE, "utf8")) } as Database;
-  } catch {
-    state.cache = state.cache ?? empty();
+    state.cache = { ...empty(), ...parseDatabase(fs.readFileSync(DB_FILE, "utf8")) } as Database;
+  } catch (e) {
+    // Never fall back to an empty database: the next save would overwrite every customer's data.
+    throw unreadable(e);
   }
   state.mtime = mtime;
   return state.cache;
 }
 
+function unreadable(e: unknown) {
+  state.checkedAt = 0;
+  console.error(`[db] ${DB_FILE} can't be read, so nothing was changed. Put back a copy from ${path.join(DATA_DIR, "backups")}.`, e);
+  return new Error("The data file can't be read. Nothing was changed.");
+}
+
+/** Writes a temporary file, flushes it to disk, then swaps it in, so a crash never leaves half a file. */
 function persist(db: Database) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const tmp = `${DB_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(db), { mode: 0o600 });
+  const text = JSON.stringify(db);
+  const fd = fs.openSync(tmp, "w", 0o600);
+  try {
+    fs.writeFileSync(fd, text);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
   fs.renameSync(tmp, DB_FILE);
   state.mtime = fs.statSync(DB_FILE).mtimeMs;
 }
@@ -65,9 +87,29 @@ export function read(): Database {
 export function mutate<T>(fn: (db: Database) => T): Promise<T> {
   const run = state.queue.then(() => {
     const db = load(true);
-    const result = fn(db);
+    try {
+      const result = fn(db);
+      persist(db);
+      return result;
+    } catch (e) {
+      // The change failed or couldn't be saved: drop the half-changed copy and re-read the saved file.
+      state.cache = null;
+      state.mtime = 0;
+      state.checkedAt = 0;
+      throw e;
+    }
+  });
+  state.queue = run.catch(() => undefined);
+  return run;
+}
+
+/** Replaces everything at once, in line with other saves. Used to restore a backup. */
+export function replaceDatabase(data: Partial<Database>): Promise<void> {
+  const run = state.queue.then(() => {
+    const db = { ...empty(), ...data };
     persist(db);
-    return result;
+    state.cache = db;
+    state.checkedAt = Date.now();
   });
   state.queue = run.catch(() => undefined);
   return run;

@@ -9,7 +9,7 @@ export default function Loading() {
       <div className={`${bar} h-7 w-48`} />
       <div className={`${bar} h-4 w-80 mt-3`} />
       <div className={`${bar} h-[116px] w-full mt-8 !rounded-2xl`} />
-      <div className="mt-6 grid lg:grid-cols-[1.55fr_1fr] gap-6">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1.55fr_1fr] gap-6">
         <div className={`${bar} h-56 !rounded-2xl`} />
         <div className={`${bar} h-56 !rounded-2xl`} />
       </div>
