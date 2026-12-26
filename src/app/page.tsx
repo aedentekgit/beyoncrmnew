@@ -1,7 +1,7 @@
 import type { Viewport } from "next";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowRight, Check, FileCheck, Fingerprint, Lock, Minus, ScrollText, Shield, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Check, FileCheck, Fingerprint, Lock, Minus, ScrollText, Shield, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { PricingGrid } from "@/components/pricing";
 import { SiteNav } from "@/components/site-nav";
@@ -17,12 +17,12 @@ export const viewport: Viewport = { themeColor: "#b5c5ff" };
 const wrap = "max-w-[1248px] mx-auto px-5 sm:px-6";
 const h2 = "text-[36px] max-sm:text-[34px] sm:text-[46px] lg:text-[52px] leading-[1.06] tracking-[-0.045em] text-balance";
 
-const security = (india: boolean) => [
-  { icon: Lock, t: "Encrypted fields", b: "Phone, tax and ID numbers are encrypted, with a separate key for each CRM." },
+const security = (india: boolean): { icon: LucideIcon; t: string; b: string; tag?: string }[] => [
+  { icon: Lock, t: "Encrypted fields", b: "Phone, tax and ID numbers, with a separate key for each CRM." },
   { icon: Fingerprint, t: "Two-factor sign-in", b: "Ask everyone on your team for a code from their phone." },
   { icon: ScrollText, t: "A record of every change", b: "See who edited, exported or published, and when." },
-  { icon: Shield, t: "Office-only access", b: "Allow sign-in only from your office network or VPN, from the Pro plan." },
-  { icon: FileCheck, t: india ? "DPDP and GDPR tools" : "GDPR tools", b: "Export a person's data or erase it when they ask." },
+  { icon: Shield, t: "Office-only access", tag: "From Pro", b: "Allow sign-in only from your office network or VPN." },
+  { icon: FileCheck, t: india ? "DPDP and GDPR tools" : "GDPR tools", b: "Export a person's data, or erase it when they ask." },
   { icon: Users, t: "Roles for each person", b: "Choose who can view, edit or delete, down to a single field." },
 ];
 
@@ -75,12 +75,12 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       </section>
 
       <div className="max-w-[1248px] mx-auto px-2.5 sm:px-6 pt-24 max-sm:pt-[76px] lg:pt-[130px]">
-        <section id="security" className="reveal scroll-mt-28 rounded-[30px] sm:rounded-[36px] bg-[#e4e9ff] px-5 py-12 max-sm:px-2.5 max-sm:pt-10 max-sm:pb-2.5 sm:px-12 lg:px-16 lg:py-[68px] grid gap-12 max-sm:gap-2.5 lg:grid-cols-[1fr_1.15fr] lg:gap-[72px]">
-          <div>
+        <section id="security" className="reveal scroll-mt-28 rounded-[30px] sm:rounded-[36px] bg-[#e4e9ff] px-5 py-12 max-sm:px-2.5 max-sm:pt-10 max-sm:pb-2.5 sm:px-12 lg:px-12 xl:px-14 lg:py-14 grid gap-10 max-sm:gap-2.5 lg:grid-cols-[1fr_1.32fr] lg:gap-10 xl:gap-14">
+          <div className="lg:flex lg:flex-col">
             <h2 className={clsx(h2, "max-sm:px-3")}>Your customer data is locked by default</h2>
             <p className="mt-5 max-sm:mt-3.5 max-sm:mb-4 max-sm:px-3 text-[18px] max-sm:text-[17px] sm:text-[19px] text-ink-2">Encryption, two-factor sign-in and the change record come with every paid plan.</p>
             {/* What the headline means in practice. Phones go straight to the list below. */}
-            <figure className="max-sm:hidden mt-9">
+            <figure className="max-sm:hidden mt-9 lg:mt-auto lg:pt-8">
               <figcaption className="mb-3 text-[16px] font-medium">What your team sees</figcaption>
               <div className="rounded-[22px] bg-white px-6 pt-5 pb-3 text-[16px]">
                 <div className="flex items-center gap-3 pb-4"><span aria-hidden className="size-11 rounded-full bg-[#e4e9ff] text-home-link font-medium grid place-items-center">{who.name[0]}</span><div className="leading-snug"><p className="font-medium">{who.name}</p><p className="text-[14.5px] text-muted">Customer</p></div></div>
@@ -91,8 +91,15 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
               </div>
             </figure>
           </div>
-          <ul className="grid gap-x-9 gap-y-9 sm:grid-cols-2 content-center max-sm:gap-0 max-sm:rounded-[22px] max-sm:bg-white max-sm:px-4 max-sm:py-1">
-            {security(india).map(({ icon: I, t, b }) => <li key={t} className="max-sm:grid max-sm:grid-cols-[46px_minmax(0,1fr)] max-sm:gap-x-3.5 max-sm:py-4 max-sm:border-t max-sm:border-[#e3e9fb] max-sm:first:border-0"><I aria-hidden className="size-[26px] text-home-link max-sm:row-span-2 max-sm:size-[46px] max-sm:rounded-[15px] max-sm:bg-[#e4e9ff] max-sm:p-[11px]" /><h3 className="mt-3 max-sm:mt-0 text-[18.5px] max-sm:text-[17px] max-sm:leading-[1.35] tracking-[-0.015em]">{t}</h3><p className="mt-1 max-sm:mt-0.5 text-[16px] max-sm:text-[15px] max-sm:leading-[1.45] text-ink-2">{b}</p></li>)}
+          {/* Even tiles beside the example; on phones one list. */}
+          <ul className="grid sm:grid-cols-2 sm:auto-rows-fr sm:gap-3 max-sm:rounded-[22px] max-sm:bg-white max-sm:px-4 max-sm:py-1">
+            {security(india).map(({ icon: I, t, b, tag }) => (
+              <li key={t} className="sm:rounded-[22px] sm:bg-white sm:p-5 max-sm:grid max-sm:grid-cols-[46px_minmax(0,1fr)] max-sm:gap-x-3.5 max-sm:py-4 max-sm:border-t max-sm:border-[#e3e9fb] max-sm:first:border-0">
+                <div className="max-sm:row-span-2 flex items-start justify-between"><span className="size-[46px] rounded-[15px] bg-[#e4e9ff] text-home-link grid place-items-center"><I aria-hidden className="size-[22px]" /></span>{tag && <span className="max-sm:hidden h-7 px-3 rounded-full bg-[#eef2ff] text-[13.5px] font-medium text-home-link inline-flex items-center">{tag}</span>}</div>
+                <h3 className="sm:mt-4 text-[17px] sm:text-[17.5px] leading-[1.35] tracking-[-0.015em]">{t}{tag && <span className="sm:hidden font-normal text-[14px] tracking-normal text-muted"> {tag.toLowerCase().replace("pro", "Pro")}</span>}</h3>
+                <p className="mt-0.5 sm:mt-1 text-[15px] sm:text-[15.5px] leading-[1.45] text-ink-2 sm:text-pretty">{b}</p>
+              </li>
+            ))}
           </ul>
         </section>
       </div>
