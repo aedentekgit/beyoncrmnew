@@ -111,8 +111,11 @@ html::-webkit-scrollbar-track { margin: 0; background: var(--sb-page); }
 /* A surface in the home page's blue: its glow at the top, darker towards the edges. home-grid adds its fine lines. */
 .home-blue { background: radial-gradient(80% 130% at 50% 0%, #1d2a66 0%, #131d4f 52%, #0d1539 100%); }
 .home-blue.home-grid { background: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 56px 56px, radial-gradient(90% 90% at 50% 0%, #1d2a66 0%, #131d4f 50%, #0d1539 100%); }
-.home-blue :focus-visible { outline-color: var(--color-home-accent); }
-html:has(.site) { --sb-page: #e2e9ff; }
+/* The banner that builds a CRM: the same blue, lit from the corner where the board shows through. */
+.build-hero { background: radial-gradient(60% 130% at 100% 0%, #4a61dd 0%, rgba(47, 66, 173, .5) 42%, transparent 75%), linear-gradient(155deg, #1b2a72 0%, #131d4f 60%, #101a4a 100%); }
+.build-board { mask-image: linear-gradient(200deg, #000 30%, transparent 78%); }
+:is(.home-blue, .build-hero) :focus-visible { outline-color: var(--color-home-accent); }
+html:has(.site) { --sb-page: #e2e9ff; background: #e2e9ff; }
 /* The public home page: the dashboard's typeface and text colours on white. */
 .site { --color-ink: #10193f; --color-ink-2: #33406f; --color-muted: #55608a; --sb: #bfcdfa; font-family: "Onest Variable", var(--font-geist-sans), system-ui, sans-serif; font-feature-settings: normal; line-height: 1.5; overflow-x: clip; }
 .site :is(h1, h2, h3) { font-weight: 500; }

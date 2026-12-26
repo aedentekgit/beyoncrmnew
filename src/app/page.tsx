@@ -1,17 +1,16 @@
 import type { Viewport } from "next";
 import Link from "next/link";
 import clsx from "clsx";
-import {
-  ArrowRight, Building2, CalendarDays, ChartColumn, Check, Ellipsis, FileCheck, Fingerprint, House, LayoutDashboard, Lock, Minus, Plus, Receipt, ScrollText, Search, Shield, ShoppingCart, Sparkles, Users,
-} from "lucide-react";
+import { ArrowRight, Check, FileCheck, Fingerprint, Lock, Minus, ScrollText, Shield, Sparkles, Users } from "lucide-react";
 import { Logo } from "@/components/ui";
 import { PricingGrid } from "@/components/pricing";
 import { SiteNav } from "@/components/site-nav";
 import { SitePrompt } from "@/components/site-prompt";
+import { SiteDevices } from "@/components/site-devices";
 import "@/components/admin-font";
 import { getUser } from "@/lib/auth";
 
-export const viewport: Viewport = { themeColor: "#cdd8ff" };
+export const viewport: Viewport = { themeColor: "#b5c5ff" };
 
 const wrap = "max-w-[1248px] mx-auto px-5 sm:px-6";
 const h2 = "text-[36px] max-sm:text-[34px] sm:text-[46px] lg:text-[52px] leading-[1.06] tracking-[-0.045em] text-balance";
@@ -43,19 +42,17 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       {deleted && <p role="status" className="bg-[#ddf5e8] text-[#0a5c40] text-[15px] text-center px-4 py-3">Your account was deleted and you&rsquo;ve been signed out. Thanks for trying BeyonCRM.</p>}
 
       <SiteNav signedIn={!!user} />
-      <div className="bg-[linear-gradient(180deg,#cdd8ff_0%,#e2e9ff_52%,#fff_100%)] pt-[84px] sm:pt-[108px] pb-[330px] sm:pb-[420px]">
+      <div className="overflow-x-clip bg-[linear-gradient(180deg,transparent_78%,#fff),radial-gradient(70%_760px_at_50%_0%,#b5c5ff,#dde5ff_72%,#eaf0ff)] pt-[84px] sm:pt-[108px] pb-14 lg:pb-20">
         <div className={wrap}>
           <main id="main" className="text-center">
-            <h1 className="arrive text-home pt-10 sm:pt-[70px] text-[42px] sm:text-[64px] lg:text-[80px] leading-[1.03] tracking-[-0.055em] text-balance">Describe your business. <br className="max-sm:hidden" />Get the CRM it needs.</h1>
-            <p className="arrive [--wait:80ms] mt-5 sm:mt-[26px] text-[18px] sm:text-[21px] leading-[1.5] text-ink-2 max-w-[620px] mx-auto text-balance">Write a sentence or two. BeyonCRM builds it, <br className="max-sm:hidden" />and you change anything by asking.</p>
-            <div className="arrive [--wait:160ms] mt-8 sm:mt-[38px] max-w-[930px] mx-auto"><SitePrompt signedIn={!!user} /></div>
+            <h1 className="arrive text-home pt-9 sm:pt-8 text-[42px] sm:text-[60px] lg:text-[76px] leading-[1.03] tracking-[-0.055em] text-balance">Describe your business. <br className="max-sm:hidden" />Get the CRM it needs.</h1>
+            <div className="arrive [--wait:80ms] mt-7 sm:mt-9 max-w-[800px] mx-auto"><SitePrompt signedIn={!!user} /></div>
           </main>
+          <div className="arrive [--wait:200ms] mt-10 sm:mt-14 lg:mt-[68px]"><SiteDevices /></div>
         </div>
       </div>
 
-      <div className={clsx(wrap, "arrive [--wait:260ms] -mt-[274px] sm:-mt-[368px]")}><ProductPicture /><PhonePicture /></div>
-
-      <section id="how" className={clsx(wrap, "scroll-mt-0 pt-24 max-sm:pt-[76px] lg:pt-[130px]")}>
+      <section id="how" className={clsx(wrap, "scroll-mt-24 pt-10 lg:pt-14")}>
         <h2 className={clsx(h2, "reveal max-w-[760px]")}>From a sentence to a working CRM in three steps</h2>
         <ol className="mt-10 max-md:mt-7 lg:mt-[52px] grid gap-10 max-md:gap-3 md:grid-cols-3 md:gap-6 lg:gap-11">
           <Step n={1} title="Describe it" body="Say what you sell and how your team works, or start from a template.">
@@ -79,7 +76,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <p className="mt-5 max-sm:mt-3.5 max-sm:px-3 text-[18px] max-sm:text-[17px] sm:text-[19px] text-ink-2">Encryption, two-factor sign-in and the change record come with every paid plan.</p>
             <div className="mt-9 max-sm:mt-7 rounded-[20px] max-sm:rounded-[22px] bg-white px-6 max-sm:px-5 py-5 max-sm:pb-2.5 text-[16px]">
               <p className="font-medium mb-2">Kavya Iyer</p>
-              <dl>{[["Phone", "•••• 2345"], ["PAN", "•••• 821F"], ["Last opened by", "Priya, 3:04 PM"]].map(([a, b]) => <div key={a} className="flex justify-between gap-4 py-2.5 border-t border-[#e3e9fb]"><dt className="text-muted">{a}</dt><dd>{b}</dd></div>)}</dl>
+              <dl>{[["Phone", "•••• 2345"], ["PAN", "•••• 821F"], ["Last opened by", "John, 3:04 PM"]].map(([a, b]) => <div key={a} className="flex justify-between gap-4 py-2.5 border-t border-[#e3e9fb]"><dt className="text-muted">{a}</dt><dd>{b}</dd></div>)}</dl>
             </div>
           </div>
           <ul className="grid gap-x-9 gap-y-9 sm:grid-cols-2 content-center max-sm:gap-0 max-sm:rounded-[22px] max-sm:bg-white max-sm:px-4 max-sm:py-1">
@@ -152,68 +149,5 @@ function Step({ n, title, body, children }: { n: number; title: string; body: st
         <p className="mt-1.5 max-md:mt-2.5 text-[17px] max-md:text-[16px] text-muted">{body}</p>
       </div>
     </li>
-  );
-}
-
-const MENU = [[LayoutDashboard, "Dashboard"], [Building2, "Contractors"], [Receipt, "Quotes"], [ShoppingCart, "Orders"], [CalendarDays, "Calendar"], [ChartColumn, "Reports"]] as const;
-const BOARD: [string, string, string, [string, string, string][]][] = [
-  ["Draft", "#3355ff", "₹1,57,000", [["Quote #101", "Acme Traders", "₹1,24,000"], ["Quote #105", "Nova Labs", "₹33,000"]]],
-  ["Sent", "#7c4dff", "₹3,72,500", [["Quote #102", "Metro Works", "₹2,18,000"], ["Quote #104", "Coastal Homes", "₹77,500"], ["Quote #108", "Sunrise Foods", "₹77,000"]]],
-  ["Accepted", "#0f9d7a", "₹5,17,000", [["Quote #103", "Silver Line", "₹3,35,000"], ["Quote #106", "Green Leaf", "₹1,82,000"]]],
-  ["Rejected", "#c5352a", "₹48,000", [["Quote #107", "Blue Ocean", "₹48,000"]]],
-];
-
-/** What the sentence in the box turns into: the same menu and board as the real thing, with example records. */
-function ProductPicture() {
-  return (
-    <div role="img" aria-label="Example of a finished CRM: a building materials company's quotes on a board with four stages" className="rounded-[22px] sm:rounded-[26px] border border-[#c5d0f5] bg-white shadow-[0_36px_70px_-46px_rgba(35,57,167,.55)] p-3 sm:p-[18px] max-md:hidden grid md:grid-cols-[210px_minmax(0,1fr)] lg:grid-cols-[232px_minmax(0,1fr)] gap-[18px] overflow-hidden">
-      <div className="rounded-[18px] bg-[#f3f5fe] px-3 pt-4 pb-10">
-        <div className="flex items-center gap-[11px] px-1.5 pb-4 text-[15.5px] leading-[1.2] font-medium"><span className="size-9 shrink-0 rounded-[11px] bg-home text-white grid place-items-center">B</span> Building Materials CRM</div>
-        {MENU.map(([I, t]) => <div key={t} className={clsx("h-[42px] px-[13px] rounded-[11px] flex items-center gap-[11px] text-[15px]", t === "Quotes" ? "bg-home text-white font-medium" : "text-ink-2", t === "Calendar" && "mt-3")}><I className="size-[18px]" /> {t}</div>)}
-      </div>
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5 px-1 pt-1.5 pb-[18px]">
-          <span className="text-[26px] sm:text-[30px] leading-none font-medium tracking-[-0.035em]">Quotes</span><span className="text-muted">8</span>
-          <span className="max-lg:hidden ml-auto w-[220px] h-[42px] px-[18px] rounded-full bg-[#f3f5fe] flex items-center gap-2 text-[14.5px] text-muted"><Search className="size-4" /> Search quotes</span>
-          <span className="max-lg:ml-auto h-[42px] px-[18px] rounded-full bg-home text-white text-[14.5px] font-medium flex items-center gap-2 whitespace-nowrap"><Plus className="size-4" /> New quote</span>
-        </div>
-        <div className="grid grid-cols-[repeat(4,minmax(212px,1fr))] xl:grid-cols-4 gap-3">
-          {BOARD.map(([stage, dot, sum, cards]) => (
-            <div key={stage} className="rounded-[16px] bg-[#edf1ff] p-[11px] space-y-2">
-              <div className="flex items-center gap-2 px-[3px] pb-0.5 text-[14.5px]"><span className="size-[9px] rounded-full" style={{ background: dot }} /><span className="font-medium">{stage}</span><span className="ml-auto text-[13.5px] text-muted tabular-nums">{sum}</span></div>
-              {cards.map(([t, who, v]) => <div key={t} className="rounded-[12px] border border-[#e0e6f8] bg-white px-3.5 py-3 text-[14.5px]"><div className="font-medium">{t}</div><div className="mt-0.5 flex justify-between gap-2 text-[13.5px] text-muted"><span className="truncate">{who}</span><span className="text-ink tabular-nums">{v}</span></div></div>)}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const TABS = [[House, "Home"], [Receipt, "Quotes"], [ShoppingCart, "Orders"], [Building2, "Contractors"], [Ellipsis, "More"]] as const;
-
-/** The same example as a phone shows it: one stage at a time, with the menu at the bottom. */
-function PhonePicture() {
-  return (
-    <div role="img" aria-label="Example of a finished CRM on a phone: a building materials company's quotes, one stage at a time" className="md:hidden mx-auto max-w-[430px] overflow-hidden rounded-[30px] border border-[#c5d0f5] bg-[#eef2ff] shadow-[0_36px_70px_-46px_rgba(35,57,167,.55)]">
-      <div className="p-3.5">
-        <div className="flex items-center gap-2 px-1.5 pt-1.5 pb-3.5"><span className="text-[27px] leading-none font-medium tracking-[-0.035em]">Quotes</span><span className="text-muted">8</span><span className="ml-auto size-11 rounded-[15px] bg-home text-white grid place-items-center"><Plus className="size-5" /></span></div>
-        <div className="grid grid-cols-4 rounded-[17px] bg-white p-1 text-center text-[13px] leading-tight">
-          {BOARD.map(([stage, , , cards], i) => <div key={stage} className={clsx("rounded-[13px] py-2", i ? "text-ink-2" : "bg-home text-white font-medium")}>{stage}<span className="mt-0.5 block tabular-nums">{cards.length}</span></div>)}
-        </div>
-        <div className="mt-2.5 space-y-2.5">
-          {BOARD[0][3].map(([t, who, v]) => (
-            <div key={t} className="rounded-[20px] bg-white p-3.5">
-              <div className="flex justify-between gap-3 text-[16px] font-medium">{t}<span className="tabular-nums">{v}</span></div>
-              <div className="mt-0.5 text-[14.5px] text-muted">{who}</div>
-              <div className="mt-3 h-10 rounded-[13px] bg-[#eef2ff] text-[14.5px] font-medium flex items-center justify-center gap-2">Move to Sent <ArrowRight className="size-4" /></div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="grid grid-cols-5 bg-white px-1 pt-2 pb-3 text-center text-[min(2.9vw,11.5px)] text-ink-2">
-        {TABS.map(([I, t]) => <div key={t} className={clsx(t === "Quotes" && "font-medium text-home")}><span className={clsx("mx-auto mb-1 h-8 w-12 rounded-full grid place-items-center", t === "Quotes" && "bg-[#e4e9ff]")}><I className="size-5" /></span>{t}</div>)}
-      </div>
-    </div>
   );
 }

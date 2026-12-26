@@ -18,7 +18,7 @@ export function todayFor(user: User): TodayItem[] {
   if (user.superAdmin) return [];
   const db = read(), me = user.email.toLowerCase(), dayAgo = new Date(Date.now() - 864e5).toISOString();
   const fix: TodayItem[] = [], tasks: (TodayItem & { due: string })[] = [], fresh: TodayItem[] = [];
-  if (user.emailVerified === false) fix.push({ id: "email", kind: "email", title: "Confirm your email", sub: "Needed before you can join a teammate's CRM", href: "/app/settings" });
+  if (user.emailVerified === false) fix.push({ id: "email", kind: "email", title: "Confirm your email", sub: "Needed to join a teammate's CRM", href: "/app/settings" });
 
   for (const crm of crmsFor(user)) {
     const mine = crm.ownerId === user.id, manage = crmHref(crm, user).startsWith("/app/");
