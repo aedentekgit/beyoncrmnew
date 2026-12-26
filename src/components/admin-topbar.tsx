@@ -18,8 +18,8 @@ export function AdminTopbar({ email }: { email: string }) {
   const [group, page] = NAMES[parts[0] ?? ""] ?? ["Admin", "Page"];
   const deeper = parts.length > 1;
   return (
-    <div className="sticky top-0 z-20 h-14 border-b border-[#e3e7ef] bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
-      <div className="h-full max-w-[1320px] mx-auto px-5 sm:px-8 xl:px-10 flex items-center gap-3">
+    <div className="sticky top-0 z-20 h-14 border-b border-[#e3e7ef] bg-white">
+      <div className="h-full max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 flex items-center gap-3">
         <nav aria-label="Breadcrumb" className="min-w-0 flex items-center gap-1.5 text-[13.5px]">
           <span className="max-sm:hidden text-[#667085]">{group}</span>
           <ChevronRight className="max-sm:hidden size-3.5 text-[#c2c8d4]" />

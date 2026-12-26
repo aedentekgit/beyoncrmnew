@@ -32,14 +32,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminTopbar email={admin.email} />
         {!twoFactor && (
           <div className="border-b border-[#f1d9a6] bg-[#fff7e6] text-[#6b4a00]">
-            <div className="max-w-[1320px] mx-auto px-5 sm:px-8 xl:px-10 py-2.5 text-[13.5px] flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 py-2.5 text-[13.5px] flex flex-wrap items-center gap-x-2 gap-y-1">
               <ShieldAlert className="size-4 shrink-0" />
               <span>Anyone with your admin password can open this console.</span>
               <span>Turn on two-factor: run <code className="font-mono text-[12.5px] bg-white/70 border border-[#f1d9a6] rounded px-1.5 py-0.5">npm run admin:setup</code></span>
             </div>
           </div>
         )}
-        <main id="main" className="w-full max-w-[1320px] mx-auto px-5 sm:px-8 xl:px-10 py-8 sm:py-10">{children}</main>
+        <main id="main" className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 py-7 sm:py-8">{children}</main>
         <form action={adminLogout} className="md:hidden px-5 pb-8">
           <button className="text-sm text-[#5b647a] inline-flex items-center gap-1.5"><LogOut className="size-4" /> Sign out of admin</button>
         </form>

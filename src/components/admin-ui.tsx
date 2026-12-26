@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/format";
 
 export function AdminHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+    <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div className="min-w-0">
         {eyebrow && <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[.1em] text-[#3355ff]">{eyebrow}</div>}
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0f1730]">{title}</h1>
@@ -152,6 +152,30 @@ export function Pagination({ path, params, page, pages, size, total, noun }: {
         })}
       </div>
     </div>
+  );
+}
+
+/** Tabs with counts above a table. Each keeps the other filters in the URL. */
+export function StatusTabs({ path, params, name, current, tabs }: {
+  path: string; params: Record<string, string | undefined>; name: string; current?: string; tabs: { value: string; label: string; n: number }[];
+}) {
+  return (
+    <nav aria-label="Filter by status" className="flex gap-1 overflow-x-auto px-3 border-b border-[#eef1f6] [scrollbar-width:none]">
+      {tabs.map((t) => {
+        const on = (current ?? "") === t.value;
+        const p = new URLSearchParams();
+        for (const [k, v] of Object.entries({ ...params, page: undefined, [name]: t.value })) if (v) p.set(k, v);
+        const s = p.toString();
+        return (
+          <Link key={t.value} href={s ? `${path}?${s}` : path} aria-current={on ? "true" : undefined}
+            className={clsx("inline-flex items-center gap-2 h-12 px-2.5 border-b-2 -mb-px text-[14px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#3355ff] focus-visible:-outline-offset-2",
+              on ? "border-[#3355ff] text-[#0f1730] font-medium" : "border-transparent text-[#5b647a] hover:text-[#0f1730]")}>
+            {t.label}
+            <span className={clsx("h-5 min-w-5 px-1.5 rounded-md grid place-items-center text-[12px] tabular-nums", on ? "bg-[#e8ecff] text-[#2a3fb8]" : "bg-[#f0f2f6] text-[#5b647a]")}>{t.n.toLocaleString()}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

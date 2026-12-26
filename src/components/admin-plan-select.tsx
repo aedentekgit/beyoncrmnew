@@ -24,7 +24,7 @@ export function AdminPlanSelect({ crmName, plan, plans, action }: {
           const p = plans.find((x) => x.id === next)!;
           const ok = await confirmDialog({
             title: `Move ${crmName} to ${p.name}?`,
-            body: `Its limits change right away${p.priceUsd ? ` to the ${p.name} plan ($${p.priceUsd}/mo)` : " to the Free plan"}. This doesn't create or cancel a Stripe subscription.`,
+            body: `Its limits change right away${p.priceUsd ? ` to the ${p.name} plan` : " to the Free plan, and the CRM goes offline for its team. Nothing is deleted"}. Nobody is charged, and a running Paddle or Stripe subscription isn't changed.`,
             confirmLabel: `Set ${p.name}`,
             tone: "default",
           });
@@ -38,7 +38,7 @@ export function AdminPlanSelect({ crmName, plan, plans, action }: {
             if (r?.error) setValue(plan);
           });
         }}
-        className={`h-7 rounded-md border pl-2 pr-6 text-[12.5px] font-medium cursor-pointer disabled:opacity-60 ${tone}`}>
+        className={`h-8 rounded-lg border pl-2.5 pr-6 text-[13px] font-medium cursor-pointer disabled:opacity-60 ${tone}`}>
         {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
       {pending && <Loader2 className="size-3.5 animate-spin text-[#667085]" />}

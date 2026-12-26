@@ -60,11 +60,11 @@ export default async function Integrations() {
       <div className="rounded-2xl bg-white border border-[#e3e7ef] shadow-[0_1px_2px_rgba(15,23,48,.04)] p-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="text-[14.5px] font-semibold">{on} of {all.length} connected</div>
-          <div className="flex-1 min-w-[120px] max-w-[260px] h-1.5 rounded-full bg-[#eef1f6] overflow-hidden">
+          <div className="flex-1 min-w-[120px] h-1.5 rounded-full bg-[#eef1f6] overflow-hidden">
             <div className="h-full rounded-full bg-[#3355ff]" style={{ width: `${(on / all.length) * 100}%` }} />
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
           {all.map((g) => {
             const ok = connected(g.id);
             return (
@@ -93,10 +93,13 @@ export default async function Integrations() {
             {sec.groups.map((g) => {
               const fields = SETTINGS.filter((s) => s.group === g.id).map((def) => ({ def, st: settingStatus(def.key) }));
               const main = fields[0].st;
+              // Boxes sit in pairs; an odd one out takes the whole line, so the price boxes start together.
+              const plain = fields.filter(({ def }) => !def.key.includes("PRICE"));
+              const lastAlone = plain.length % 2 ? plain.at(-1)!.def.key : undefined;
               const saved = fields.filter(({ st }) => st.source === "saved");
               return (
                 <article key={g.id} id={g.id} className="scroll-mt-24 rounded-2xl bg-white border border-[#e3e7ef] shadow-[0_1px_2px_rgba(15,23,48,.04)] overflow-hidden">
-                  <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+                  <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
                     {/* About the service */}
                     <div className="p-6 lg:border-r border-[#eef1f6] lg:bg-[#fbfcfd]">
                       <div className="flex items-center gap-3">
@@ -124,10 +127,10 @@ export default async function Integrations() {
 
                     {/* Settings */}
                     <div className="p-6 min-w-0">
-                      <ActionForm action={saveIntegration.bind(null, g.id)} submit={`Save ${g.short}`} className="max-w-[640px]">
-                        <div className="grid grid-cols-6 gap-x-3 gap-y-4">
+                      <ActionForm action={saveIntegration.bind(null, g.id)} submit={`Save ${g.short}`}>
+                        <div className="grid grid-cols-6 gap-x-4 gap-y-4">
                           {fields.map(({ def, st }) => (
-                            <div key={def.key} className={def.key.includes("PRICE") ? "col-span-6 sm:col-span-2" : "col-span-6"}>
+                            <div key={def.key} className={def.key.includes("PRICE") ? "col-span-6 sm:col-span-2" : def.key === lastAlone ? "col-span-6" : "col-span-6 xl:col-span-3"}>
                               <label className="label flex items-center gap-1.5" htmlFor={def.key}>
                                 {def.label}
                                 {def.secret && <Lock className="size-3 text-faint" aria-label="Stored encrypted" />}
