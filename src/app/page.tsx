@@ -8,19 +8,21 @@ import { SiteNav } from "@/components/site-nav";
 import { SitePrompt } from "@/components/site-prompt";
 import { SiteDevices } from "@/components/site-devices";
 import "@/components/admin-font";
+import { MarketSwitch } from "@/components/market-switch";
 import { getUser } from "@/lib/auth";
+import { market } from "@/lib/market";
 
 export const viewport: Viewport = { themeColor: "#b5c5ff" };
 
 const wrap = "max-w-[1248px] mx-auto px-5 sm:px-6";
 const h2 = "text-[36px] max-sm:text-[34px] sm:text-[46px] lg:text-[52px] leading-[1.06] tracking-[-0.045em] text-balance";
 
-const SECURITY = [
+const security = (india: boolean) => [
   { icon: Lock, t: "Encrypted fields", b: "Phone, tax and ID numbers are encrypted, with a separate key for each CRM." },
   { icon: Fingerprint, t: "Two-factor sign-in", b: "Ask everyone on your team for a code from their phone." },
   { icon: ScrollText, t: "A record of every change", b: "See who edited, exported or published, and when." },
   { icon: Shield, t: "Office-only access", b: "Allow sign-in only from your office network or VPN, from the Pro plan." },
-  { icon: FileCheck, t: "GDPR and DPDP tools", b: "Export a person's data or erase it when they ask." },
+  { icon: FileCheck, t: india ? "DPDP and GDPR tools" : "GDPR tools", b: "Export a person's data or erase it when they ask." },
   { icon: Users, t: "Roles for each person", b: "Choose who can view, edit or delete, down to a single field." },
 ];
 
@@ -36,6 +38,9 @@ const COMPARE: [string, ...boolean[]][] = [
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
   const user = await getUser();
+  const { india, sure } = await market();
+  // The example customer: names and numbers a visitor recognises from home.
+  const who = india ? { name: "Kavya Iyer", id: ["PAN", "•••• 821F"] } : { name: "Emma Wilson", id: ["Tax ID", "•••• 4821"] };
   const deleted = (await searchParams).account === "deleted";
   return (
     <div className="site bg-white text-ink antialiased">
@@ -48,7 +53,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <h1 className="arrive text-home pt-9 sm:pt-8 text-[42px] sm:text-[60px] lg:text-[76px] leading-[1.03] tracking-[-0.055em] text-balance">Describe your business. <br className="max-sm:hidden" />Get the CRM it needs.</h1>
             <div className="arrive [--wait:80ms] mt-7 sm:mt-9 max-w-[800px] mx-auto"><SitePrompt signedIn={!!user} /></div>
           </main>
-          <div className="arrive [--wait:200ms] mt-10 sm:mt-14 lg:mt-[68px]"><SiteDevices /></div>
+          <div className="arrive [--wait:200ms] mt-10 sm:mt-14 lg:mt-[68px]"><SiteDevices india={india} /></div>
         </div>
       </div>
 
@@ -63,7 +68,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             {[["Phone", "Encrypted"], ["Next visit", "Date"], ["Doctor", "Person"]].map(([a, b]) => <p key={a} className="mb-[7px] last:mb-0 rounded-[11px] bg-white px-[15px] py-2.5 flex justify-between text-[15.5px]">{a}<span className="text-muted">{b}</span></p>)}
           </Step>
           <Step n={3} title="Publish it" body="Your team signs in at your own web address. Undo a publish any time.">
-            <p className="h-[50px] rounded-full bg-white px-5 flex items-center gap-2.5 text-[16px]"><Lock aria-hidden className="size-4 text-[#0a7a5a]" /> crm.yourclinic.in</p>
+            <p className="h-[50px] rounded-full bg-white px-5 flex items-center gap-2.5 text-[16px]"><Lock aria-hidden className="size-4 text-[#0a7a5a]" /> {india ? "crm.yourclinic.in" : "crm.yourclinic.com"}</p>
             <p className="mt-4 flex items-center gap-2 text-[15.5px] text-[#0a5c40]"><Check aria-hidden strokeWidth={2.4} className="size-[18px]" /> Live for 6 people</p>
           </Step>
         </ol>
@@ -72,34 +77,41 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <div className="max-w-[1248px] mx-auto px-2.5 sm:px-6 pt-24 max-sm:pt-[76px] lg:pt-[130px]">
         <section id="security" className="reveal scroll-mt-28 rounded-[30px] sm:rounded-[36px] bg-[#e4e9ff] px-5 py-12 max-sm:px-2.5 max-sm:pt-10 max-sm:pb-2.5 sm:px-12 lg:px-16 lg:py-[68px] grid gap-12 max-sm:gap-2.5 lg:grid-cols-[1fr_1.15fr] lg:gap-[72px]">
           <div>
-            <h2 className={clsx(h2, "max-sm:px-3")}>Your customers&rsquo; data is locked by default</h2>
-            <p className="mt-5 max-sm:mt-3.5 max-sm:px-3 text-[18px] max-sm:text-[17px] sm:text-[19px] text-ink-2">Encryption, two-factor sign-in and the change record come with every paid plan.</p>
-            <div className="mt-9 max-sm:mt-7 rounded-[20px] max-sm:rounded-[22px] bg-white px-6 max-sm:px-5 py-5 max-sm:pb-2.5 text-[16px]">
-              <p className="font-medium mb-2">Kavya Iyer</p>
-              <dl>{[["Phone", "•••• 2345"], ["PAN", "•••• 821F"], ["Last opened by", "John, 3:04 PM"]].map(([a, b]) => <div key={a} className="flex justify-between gap-4 py-2.5 border-t border-[#e3e9fb]"><dt className="text-muted">{a}</dt><dd>{b}</dd></div>)}</dl>
-            </div>
+            <h2 className={clsx(h2, "max-sm:px-3")}>Your customer data is locked by default</h2>
+            <p className="mt-5 max-sm:mt-3.5 max-sm:mb-4 max-sm:px-3 text-[18px] max-sm:text-[17px] sm:text-[19px] text-ink-2">Encryption, two-factor sign-in and the change record come with every paid plan.</p>
+            {/* What the headline means in practice. Phones go straight to the list below. */}
+            <figure className="max-sm:hidden mt-9">
+              <figcaption className="mb-3 text-[16px] font-medium">What your team sees</figcaption>
+              <div className="rounded-[22px] bg-white px-6 pt-5 pb-3 text-[16px]">
+                <div className="flex items-center gap-3 pb-4"><span aria-hidden className="size-11 rounded-full bg-[#e4e9ff] text-home-link font-medium grid place-items-center">{who.name[0]}</span><div className="leading-snug"><p className="font-medium">{who.name}</p><p className="text-[14.5px] text-muted">Customer</p></div></div>
+                <dl>
+                  {[["Phone", "•••• 2345"], who.id].map(([t, v]) => <div key={t} className="flex items-center justify-between gap-4 py-3 border-t border-[#e3e9fb]"><dt className="text-muted">{t}</dt><dd className="flex items-center gap-2.5 tabular-nums">{v}<span className="h-7 pl-2 pr-2.5 rounded-full bg-[#ddf5e8] text-[#0a5c40] text-[13.5px] inline-flex items-center gap-1.5"><Lock aria-hidden className="size-[13px]" /> Hidden</span></dd></div>)}
+                  <div className="flex items-center justify-between gap-4 py-3 border-t border-[#e3e9fb]"><dt className="text-muted">Last opened by</dt><dd>John, 3:04 PM</dd></div>
+                </dl>
+              </div>
+            </figure>
           </div>
           <ul className="grid gap-x-9 gap-y-9 sm:grid-cols-2 content-center max-sm:gap-0 max-sm:rounded-[22px] max-sm:bg-white max-sm:px-4 max-sm:py-1">
-            {SECURITY.map(({ icon: I, t, b }) => <li key={t} className="max-sm:grid max-sm:grid-cols-[46px_minmax(0,1fr)] max-sm:gap-x-3.5 max-sm:py-4 max-sm:border-t max-sm:border-[#e3e9fb] max-sm:first:border-0"><I aria-hidden className="size-[26px] text-home-link max-sm:row-span-2 max-sm:size-[46px] max-sm:rounded-[15px] max-sm:bg-[#e4e9ff] max-sm:p-[11px]" /><h3 className="mt-3 max-sm:mt-0 text-[18.5px] max-sm:text-[17px] max-sm:leading-[1.35] tracking-[-0.015em]">{t}</h3><p className="mt-1 max-sm:mt-0.5 text-[16px] max-sm:text-[15px] max-sm:leading-[1.45] text-ink-2">{b}</p></li>)}
+            {security(india).map(({ icon: I, t, b }) => <li key={t} className="max-sm:grid max-sm:grid-cols-[46px_minmax(0,1fr)] max-sm:gap-x-3.5 max-sm:py-4 max-sm:border-t max-sm:border-[#e3e9fb] max-sm:first:border-0"><I aria-hidden className="size-[26px] text-home-link max-sm:row-span-2 max-sm:size-[46px] max-sm:rounded-[15px] max-sm:bg-[#e4e9ff] max-sm:p-[11px]" /><h3 className="mt-3 max-sm:mt-0 text-[18.5px] max-sm:text-[17px] max-sm:leading-[1.35] tracking-[-0.015em]">{t}</h3><p className="mt-1 max-sm:mt-0.5 text-[16px] max-sm:text-[15px] max-sm:leading-[1.45] text-ink-2">{b}</p></li>)}
           </ul>
         </section>
       </div>
 
       <section className={clsx(wrap, "pt-24 max-sm:pt-[76px] lg:pt-[130px]")}>
         <h2 className={clsx(h2, "reveal max-w-[800px]")}>More than an AI demo, easier than a developer project</h2>
-        <table className="reveal mt-9 max-sm:mt-7 lg:mt-11 w-full border-collapse max-sm:table-fixed text-left text-[17px] max-sm:text-[15.5px] sm:text-[18px]">
+        <table className="reveal mt-9 max-sm:mt-7 lg:mt-11 w-full border-collapse table-fixed text-left text-[17px] max-sm:text-[15.5px] sm:text-[18px]">
           <caption className="sr-only">BeyonCRM compared with other ways to get a CRM</caption>
           <thead><tr>
-            <th className="w-[44%] max-sm:w-[37%]"><span className="sr-only">What you get</span></th>
-            {COMPARED.map((c, i) => <th key={c} scope="col" className={clsx("pb-[18px] px-3 lg:px-6 max-sm:px-0.5 max-sm:py-3 max-sm:text-center max-sm:align-middle max-sm:!text-[min(3.2vw,12.5px)] max-sm:leading-[1.25] max-sm:tracking-[-0.01em]", !i && "max-sm:rounded-t-[18px] max-sm:bg-[#e4e9ff]", i ? "font-normal text-[16px] text-muted" : "font-medium")}>{c}</th>)}
+            <th className="w-[40%] max-sm:w-[37%]"><span className="sr-only">What you get</span></th>
+            {COMPARED.map((c, i) => <th key={c} scope="col" className={clsx("px-3 py-5 text-center align-middle max-sm:px-0.5 max-sm:py-3 max-sm:!text-[min(3.2vw,12.5px)] max-sm:leading-[1.25] max-sm:tracking-[-0.01em]", !i && "rounded-t-[18px] sm:rounded-t-[24px] bg-[#e4e9ff]", i ? "font-normal text-[16px] text-muted" : "font-medium")}>{c}</th>)}
           </tr></thead>
           <tbody>
             {COMPARE.map(([label, ...cols], row) => (
               <tr key={label} className="border-t border-[#dbe2f6]">
                 <th scope="row" className="py-[19px] max-sm:py-3.5 pr-3 font-normal max-sm:leading-[1.35]">{label}</th>
                 {cols.map((yes, i) => (
-                  <td key={COMPARED[i]} className={clsx("px-3 lg:px-6 max-sm:px-0", !i && "bg-[#e4e9ff]", !i && row === COMPARE.length - 1 && "max-sm:rounded-b-[18px]")}>
-                    {yes ? <Check aria-hidden strokeWidth={2.4} className={clsx("size-[22px] max-sm:mx-auto", i ? "text-ink-2" : "text-home-link max-sm:size-[28px] max-sm:rounded-full max-sm:bg-home max-sm:p-1.5 max-sm:text-white")} /> : <Minus aria-hidden className="size-[22px] max-sm:mx-auto text-[#8f9bc4]" />}
+                  <td key={COMPARED[i]} className={clsx("p-0 text-center", !i && "bg-[#e4e9ff]", !i && row === COMPARE.length - 1 && "rounded-b-[18px] sm:rounded-b-[24px]")}>
+                    {yes ? <Check aria-hidden strokeWidth={2.4} className={clsx("mx-auto", i ? "size-[22px] text-ink-2" : "size-[28px] sm:size-[30px] rounded-full bg-home p-1.5 text-white")} /> : <Minus aria-hidden className="mx-auto size-[22px] text-[#8f9bc4]" />}
                     <span className="sr-only">{yes ? "Yes" : "No"}</span>
                   </td>
                 ))}
@@ -112,8 +124,11 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <section id="pricing" className="scroll-mt-8 mt-24 max-sm:mt-[76px] lg:mt-[130px] bg-[#f3f5fe] py-20 max-sm:pt-16 max-sm:pb-12 lg:py-[110px]">
         <div className={wrap}>
           <h2 className={clsx(h2, "reveal")}>Pay for each CRM, not for each person</h2>
-          <p className="mt-4 max-sm:mt-3 mb-10 max-sm:mb-7 lg:mb-[46px] text-[18px] sm:text-[19px] text-muted">Change plan or cancel any time.</p>
-          <PricingGrid signedIn={!!user} />
+          <div className="mt-4 max-sm:mt-3 mb-10 max-sm:mb-6 lg:mb-[46px] flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
+            <p className="text-[18px] sm:text-[19px] text-muted">Change plan or cancel any time.</p>
+            <MarketSwitch india={india} sure={sure} />
+          </div>
+          <PricingGrid signedIn={!!user} india={india} />
         </div>
       </section>
 

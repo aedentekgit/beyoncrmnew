@@ -5,8 +5,8 @@ import { BatteryFull, Bell, Building2, CalendarDays, ChartColumn, Ellipsis, Hous
 const MENU = [[LayoutDashboard, "Dashboard"], [Building2, "Contractors"], [Receipt, "Quotes"], [ShoppingCart, "Orders"], [CalendarDays, "Calendar"], [ChartColumn, "Reports"]] as const;
 const TABS = [[House, "Home"], [Building2, "Contractors"], [Receipt, "Quotes"], [ShoppingCart, "Orders"], [Ellipsis, "More"]] as const;
 const COUNTS = [[Building2, "Contractors", 24, "3 new this week"], [Receipt, "Quotes", 8, "5 new this week"], [ShoppingCart, "Orders", 15, "4 new this week"]] as const;
-const TASKS = [["Send the quote", "Metro Works", "Today"], ["Plan the delivery", "Silver Line", "Today"], ["Collect payment", "Green Leaf", "29 Dec"]] as const;
-const STAGES = [["Draft", 2, "₹1,57,000", 67], ["Sent", 3, "₹3,72,500", 100], ["Accepted", 2, "₹5,17,000", 67], ["Rejected", 1, "₹48,000", 33]] as const;
+const tasks = (india: boolean) => [["Send the quote", "Metro Works", "Today"], ["Plan the delivery", "Silver Line", "Today"], ["Collect payment", "Green Leaf", india ? "29 Dec" : "Dec 29"]];
+const stages = (india: boolean): [string, number, string, number][] => [["Draft", 2, india ? "₹1,57,000" : "$15,700", 67], ["Sent", 3, india ? "₹3,72,500" : "$37,250", 100], ["Accepted", 2, india ? "₹5,17,000" : "$51,700", 67], ["Rejected", 1, india ? "₹48,000" : "$4,800", 33]];
 const LATEST = [[Receipt, "Quote #108", "Sunrise Foods", "2 min"], [ShoppingCart, "Order #215", "Silver Line", "1 hour"], [Building2, "Coastal Homes", "Contractor", "3 hours"], [Receipt, "Quote #106", "Green Leaf", "5 hours"], [ShoppingCart, "Order #214", "Acme Traders", "Yesterday"]] as const;
 
 const mark = "shrink-0 bg-home text-white font-medium grid place-items-center";
@@ -16,17 +16,17 @@ const card = "rounded-[18px] bg-white";
  * Both devices are drawn once, at one size, and the whole scene is scaled to the screen, so they keep their real
  * proportions to each other: a 16:10 laptop and a modern phone standing in front of it. On phones the phone stands alone.
  */
-export function SiteDevices() {
+export function SiteDevices({ india }: { india: boolean }) {
   return (
     <div role="img" aria-label="Example of a finished CRM on a laptop and a phone: a building materials company's dashboard with contractors, quotes, orders and today's tasks"
       className="relative mx-auto md:w-[1200px] md:[zoom:.6] min-[56.25rem]:[zoom:.71] lg:[zoom:.81] xl:[zoom:1]">
-      <Laptop />
-      <Phone />
+      <Laptop india={india} />
+      <Phone india={india} />
     </div>
   );
 }
 
-function Laptop() {
+function Laptop({ india }: { india: boolean }) {
   return (
     <div className="max-md:hidden relative w-[1040px]">
       <span className="absolute inset-x-6 -bottom-7 h-10 rounded-[50%] bg-[rgba(19,29,79,.38)] blur-[22px]" />
@@ -34,7 +34,7 @@ function Laptop() {
       <div className="relative mx-auto w-[956px] rounded-t-[27px] bg-[linear-gradient(180deg,#d9dde6,#9aa2b3)] p-[2px] pb-0">
         <div className="relative rounded-t-[25px] bg-[#090b11] px-[11px] pt-[17px] pb-[13px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.09)]">
           <span className="absolute inset-x-0 top-[6px] mx-auto size-[6px] rounded-full bg-[radial-gradient(circle_at_35%_35%,#4d62b8,#151a2c_65%)] ring-1 ring-[#20263a]" />
-          <div className="aspect-[16/10] overflow-hidden rounded-[7px] bg-[#edf1ff]"><div className="h-full [zoom:.8] flex flex-col"><Browser /><Dashboard /></div></div>
+          <div className="aspect-[16/10] overflow-hidden rounded-[7px] bg-[#edf1ff]"><div className="h-full [zoom:.8] flex flex-col"><Browser /><Dashboard india={india} /></div></div>
         </div>
       </div>
       {/* Hinge, then the front edge of the keyboard half with its finger notch. */}
@@ -56,7 +56,7 @@ function Browser() {
   );
 }
 
-function Dashboard() {
+function Dashboard({ india }: { india: boolean }) {
   return (
     <div className="flex-1 min-h-0 p-3.5 pr-[62px] grid grid-cols-[214px_minmax(0,1fr)] gap-5">
       <div className={clsx(card, "px-3 pt-4 flex flex-col")}>
@@ -71,9 +71,9 @@ function Dashboard() {
         </div>
         <div className="mt-3 flex-1 min-h-0 grid grid-cols-[1.25fr_1fr] gap-3">
           <div className="min-w-0 flex flex-col gap-3">
-            <div className={clsx(card, "px-5 pt-3.5 pb-1.5")}><div className="text-[16.5px] font-medium">My tasks</div><Tasks /></div>
+            <div className={clsx(card, "px-5 pt-3.5 pb-1.5")}><div className="text-[16.5px] font-medium">My tasks</div><Tasks india={india} /></div>
             <div className={clsx(card, "flex-1 px-5 pt-3.5 pb-3 flex flex-col")}><div className="text-[16.5px] font-medium">Quotes by stage</div>
-              <div className="flex-1 flex flex-col justify-evenly">{STAGES.map(([t, n, v, w]) => <div key={t} className="flex items-center gap-3 text-[14.5px]"><span className="w-[66px] shrink-0">{t}</span><span className="flex-1 min-w-0"><span className="block h-[18px] rounded-[6px] bg-home" style={{ width: `${w}%` }} /></span><span className="shrink-0 w-[100px] text-right tabular-nums text-muted"><span className="text-ink font-medium">{n}</span>, {v}</span></div>)}</div>
+              <div className="flex-1 flex flex-col justify-evenly">{stages(india).map(([t, n, v, w]) => <div key={t} className="flex items-center gap-3 text-[14.5px]"><span className="w-[66px] shrink-0">{t}</span><span className="flex-1 min-w-0"><span className="block h-[18px] rounded-[6px] bg-home" style={{ width: `${w}%` }} /></span><span className="shrink-0 w-[100px] text-right tabular-nums text-muted"><span className="text-ink font-medium">{n}</span>, {v}</span></div>)}</div>
             </div>
           </div>
           <div className={clsx(card, "min-w-0 px-5 pt-3.5 pb-2 flex flex-col")}><div className="text-[16.5px] font-medium">Latest changes</div>
@@ -85,12 +85,12 @@ function Dashboard() {
   );
 }
 
-function Tasks({ rows = 3 }: { rows?: number }) {
-  return <>{TASKS.slice(0, rows).map(([t, who, when], i) => <div key={t} className={clsx("flex items-start gap-3 py-2.5 leading-snug", i && "border-t border-[#e3e9fb]")}><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium truncate">{t}</span><span className="block text-[13.5px] text-muted truncate">{who}</span></span><span className="shrink-0 text-[13.5px] text-muted">{when}</span></div>)}</>;
+function Tasks({ india, rows = 3 }: { india: boolean; rows?: number }) {
+  return <>{tasks(india).slice(0, rows).map(([t, who, when], i) => <div key={t} className={clsx("flex items-start gap-3 py-2.5 leading-snug", i && "border-t border-[#e3e9fb]")}><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium truncate">{t}</span><span className="block text-[13.5px] text-muted truncate">{who}</span></span><span className="shrink-0 text-[13.5px] text-muted">{when}</span></div>)}</>;
 }
 
 /** A metal frame with its buttons, a thin black border, and a screen where everything fits to the last line. */
-function Phone() {
+function Phone({ india }: { india: boolean }) {
   const key = "absolute w-[4px] bg-[linear-gradient(90deg,#8d94a4,#3a3f4c)]";
   return (
     <div className="max-md:mx-auto relative md:absolute md:right-0 md:-bottom-4 md:[zoom:.84] w-[296px] h-[616px]">
@@ -106,7 +106,7 @@ function Phone() {
               <div className={clsx(card, "px-3.5 py-0.5")}>
                 {COUNTS.map(([I, t, n, sub], i) => <div key={t} className={clsx("flex items-center gap-3 py-2 leading-snug", i && "border-t border-[#e3e9fb]")}><I className="size-4 shrink-0 self-start mt-[3px] text-home-link" /><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium">{t}</span><span className="block text-[13px] text-muted truncate">{sub}</span></span><span className="text-[24px] font-medium tracking-[-0.03em] tabular-nums">{n}</span></div>)}
               </div>
-              <div className={clsx(card, "px-3.5 pt-3 pb-0.5")}><div className="text-[15px] font-medium">My tasks</div><Tasks rows={2} /></div>
+              <div className={clsx(card, "px-3.5 pt-3 pb-0.5")}><div className="text-[15px] font-medium">My tasks</div><Tasks india={india} rows={2} /></div>
             </div>
             <div className="shrink-0 bg-white pt-2 pb-[7px]">
               <div className="grid grid-cols-5 px-1.5 text-center text-[10px] tracking-[-0.02em] text-ink-2">
