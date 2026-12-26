@@ -164,7 +164,7 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
             </button>
           ))}
         </div>
-        <main id="main" className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1 max-lg:min-h-0 max-lg:border-0")}>
+        <main id="main" className={clsx("view-in min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1 max-lg:min-h-0 max-lg:border-0")}>
           <div className="max-lg:hidden h-11 shrink-0 px-4 flex items-center border-b border-line">
             <span className="text-[13px] font-medium inline-flex items-center gap-1.5"><Sparkles className="size-3.5 text-brand" /> AI builder</span>
             <span className="ml-auto text-[11.5px] text-faint">The AI writes your CRM&rsquo;s code</span>
@@ -172,7 +172,7 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
           <AppChat app={app} crmId={crm.id} onApp={put} />
         </main>
 
-        <section className={clsx("flex-1 min-w-0 flex flex-col", view === "preview" ? "max-lg:flex" : "max-lg:hidden")}>
+        <section className={clsx("view-in flex-1 min-w-0 flex flex-col", view === "preview" ? "max-lg:flex" : "max-lg:hidden")}>
           <AppPreview app={app} frameKey={frameKey} reload={() => setFrameKey((k) => k + 1)} busy={busy} onPublish={publish} hidePublish />
         </section>
       </div>

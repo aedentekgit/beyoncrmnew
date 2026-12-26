@@ -1,4 +1,5 @@
 "use client";
+import { glide } from "@/lib/motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -173,7 +174,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
 
       <div className="flex-1 min-h-0 flex gap-3 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 sm:pb-5 max-md:p-0">
         {pane === "studio" && crm && studio ? (
-          <div className="flex-1 min-w-0 flex rounded-[24px] overflow-hidden"><Studio crmId={crm.id} billing={billing} setup={studio} onExit={() => setPane("chat")} /></div>
+          <div className="view-in flex-1 min-w-0 flex rounded-[24px] overflow-hidden"><Studio crmId={crm.id} billing={billing} setup={studio} onExit={() => setPane("chat")} /></div>
         ) : (
           <>
             {/* Left: the chat, or the fields by hand */}
@@ -181,7 +182,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
               pane === "preview" ? "max-lg:hidden" : "max-lg:flex-1",
               pane === "modules" ? "lg:w-[560px] xl:w-[640px]" : "lg:w-[440px] xl:w-[520px]")}>
               {pane === "modules" && schema ? (
-                <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
+                <div className="view-in flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
                   <SchemaEditor schema={schema} savedKeys={savedKeys} update={update} sel={sel} setSel={setSel}
                     limit={plan.modules} planName={plan.name} onLimit={() => upgrade("modules")} color={color} setColor={(c) => { setColor(c); setDirty(true); }} />
                 </div>
@@ -195,7 +196,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
             </main>
 
             {/* Right: the CRM as your team will see it */}
-            <section aria-label="Live preview" className={clsx("flex-1 min-w-0 rounded-[24px] max-md:rounded-none bg-white overflow-hidden", pane === "preview" ? "max-lg:block" : "max-lg:hidden")}>
+            <section aria-label="Live preview" className={clsx("view-in flex-1 min-w-0 rounded-[24px] max-md:rounded-none bg-white overflow-hidden", pane === "preview" ? "max-lg:block" : "max-lg:hidden")}>
               <Preview schema={schema} name={name} color={color} sel={sel} onSelect={setSel} host={host} ctx={preview} state={building ? "building" : choosing ? "choosing" : "empty"}
                 aside={<PlanMeter plan={plan} used={moduleCount} href={`${billing}?need=${plan.canPublish ? "modules" : "publish"}`} />} />
             </section>
@@ -204,7 +205,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
       </div>
 
       {toast && (
-        <div role="status" className={clsx("fixed bottom-7 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,560px)] flex items-center gap-3 rounded-full px-5 py-3.5 text-[15px] shadow-[0_12px_30px_-10px_rgba(0,0,0,.35)]",
+        <div role="status" className={clsx("toast-in fixed bottom-7 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,560px)] flex items-center gap-3 rounded-full px-5 py-3.5 text-[15px] shadow-[0_12px_30px_-10px_rgba(0,0,0,.35)]",
           toast.tone === "ok" ? "bg-ink text-white" : "bg-coral text-white")}>
           {toast.tone === "ok" ? <Check className="size-4 shrink-0" /> : <X className="size-4 shrink-0" />}
           <span>{toast.text}</span>
@@ -229,7 +230,8 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
   const [undo, setUndo] = useState<{ schema: CrmSchema; afterId: string }>();
   const [, startUndo] = useTransition();
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [chat.length, sending]);
+  const seen = useRef(false);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: seen.current ? glide() : "auto" }); seen.current = true; }, [chat.length, sending]);
 
   const first = schema.modules[0];
   const piped = schema.modules.find((m) => m.pipelineField);
@@ -266,7 +268,7 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
   });
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="view-in flex-1 min-h-0 flex flex-col">
       <div className="shrink-0 px-5 sm:px-6 pt-5 pb-3 flex items-center justify-between">
         <h2 className="text-[18px] tracking-[-0.02em]">What should change?</h2>
         {chat.length > 0 && (
@@ -282,7 +284,7 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 space-y-5">
+      <div className="chat-scroll flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 space-y-5">
         {chat.length === 0 && !sending && (
           <Bot>Your CRM is ready to shape. Tell me what to change, and I&rsquo;ll update the draft. Nothing goes live until you publish.</Bot>
         )}
@@ -369,7 +371,7 @@ function NewChat({ freeModules, prompt: initial, name, aiOn, customOn, onBuildin
     getQuestions(prompt).then((r) => { setQs(r.questions); setAiError(r.error); }).catch(() => setQs([]));
   }, [phase, prompt]);
   // Follow the conversation, but let the welcome screen start at its top.
-  useEffect(() => { if (phase !== "describe") end.current?.scrollIntoView({ block: "end" }); }, [answers.length, qs, phase, error]);
+  useEffect(() => { if (phase !== "describe") end.current?.scrollIntoView({ block: "end", behavior: glide() }); }, [answers.length, qs, phase, error]);
 
   const build = async (all: { q: string; a: string }[], how: "quick" | "custom" = "quick") => {
     setKind(how);
@@ -397,22 +399,22 @@ function NewChat({ freeModules, prompt: initial, name, aiOn, customOn, onBuildin
   const current = qs && answers.length < qs.length && phase === "questions" && !error ? qs[answers.length] : null;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
-      <div className="shrink-0 px-5 sm:px-6 pt-5 pb-2">
+    <div className="view-in flex-1 min-h-0 flex flex-col">
+      <div className="shrink-0 px-5 sm:px-6 pt-5 max-md:pt-4 pb-2 max-md:pb-1">
         <Steps at={phase === "describe" ? 0 : phase === "questions" ? 1 : 2} />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 space-y-5">
+      <div className="chat-scroll flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 space-y-5">
         {phase === "describe" && !prompt ? (
           <div className="pt-3 sm:pt-5">
             <h2 className="text-[28px] sm:text-[32px] leading-[1.1] tracking-[-0.035em]">What should your CRM do?</h2>
             <p className="mt-2.5 text-[15.5px] text-muted leading-relaxed">Tell me about your business and how your team works. I&rsquo;ll ask two or three quick questions, then build it.</p>
             {!aiOn && <p className="mt-3 rounded-[16px] bg-[#fff4dc] px-4 py-3 text-[14.5px] leading-snug text-[#6b4200]">The AI isn&rsquo;t connected yet, so I&rsquo;ll use the template closest to what you write.</p>}
             <h3 className="mt-7 text-[15px] font-medium">Start from an example</h3>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 grid grid-cols-2 md:max-lg:grid-cols-3 gap-2">
               {STARTERS.map(({ icon: I, label, text: full }) => (
                 <button key={label} type="button" onClick={() => setText(full)} aria-pressed={text === full}
-                  className={clsx("h-11 pl-3.5 pr-4 rounded-full inline-flex items-center gap-2 text-[15px] cursor-pointer transition-colors", text === full ? "bg-home text-white" : "bg-[#eaf0ff] hover:bg-[#dbe4ff]")}>
+                  className={clsx("h-12 max-lg:h-[52px] pl-3.5 pr-4 rounded-[17px] inline-flex items-center gap-2.5 text-[15px] max-lg:text-[16px] cursor-pointer transition-colors", text === full ? "bg-home text-white" : "bg-[#eaf0ff] hover:bg-[#dbe4ff]")}>
                   <I className={clsx("size-[18px]", text === full ? "text-white" : "text-home-link")} /> {label}
                 </button>
               ))}
@@ -441,7 +443,7 @@ function NewChat({ freeModules, prompt: initial, name, aiOn, customOn, onBuildin
         ))}
 
         {current && qs && (
-          <div className="rounded-[22px] bg-paper p-4 sm:p-5">
+          <div key={answers.length} className="msg-in rounded-[22px] bg-paper p-4 sm:p-5">
             <p className="text-[14px] text-muted">Question {answers.length + 1} of {qs.length}</p>
             <h3 className="mt-1 text-[18px] font-medium leading-snug tracking-[-0.015em]">{current.q}</h3>
             <div className="mt-4 space-y-2">
@@ -491,13 +493,13 @@ function NewChat({ freeModules, prompt: initial, name, aiOn, customOn, onBuildin
       </div>
 
       {phase === "describe" && (
-        <div className="shrink-0 p-4 sm:p-5 pt-3 sm:pt-3">
-          <div className="flex gap-1.5 pb-3">
+        <div className="shrink-0 p-4 sm:p-5 pt-3 sm:pt-3 max-md:pt-1.5 max-md:pb-[max(16px,env(safe-area-inset-bottom))]">
+          <div className="flex gap-1.5 pb-3 max-sm:gap-2">
             <button type="button" onClick={() => { setText(EXAMPLES[ex % EXAMPLES.length]); setEx((i) => i + 1); }}
-              className="h-10 px-4 rounded-full text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink inline-flex items-center gap-2 cursor-pointer">
+              className="h-10 px-4 rounded-full text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink inline-flex items-center gap-2 cursor-pointer max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:bg-[#eaf0ff] max-sm:text-home max-sm:text-[15px]">
               <Sparkles className="size-4 text-home-link" /> Inspire me
             </button>
-            <Link href="/app/templates" className="h-10 px-4 rounded-full text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink inline-flex items-center gap-2"><LayoutTemplate className="size-4 text-home-link" /> Pick a template</Link>
+            <Link href="/app/templates" className="h-10 px-4 rounded-full text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink inline-flex items-center gap-2 max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:bg-[#eaf0ff] max-sm:text-home max-sm:text-[15px]"><LayoutTemplate className="size-4 text-home-link" /> Pick a template</Link>
           </div>
           <Composer value={text} onChange={setText} rows={3} placeholder="e.g. A dental clinic: patients, appointments, treatments and payments"
             onSend={() => { if (text.trim().length >= 12) { setPrompt(text.trim()); setText(""); setPhase("questions"); } }}

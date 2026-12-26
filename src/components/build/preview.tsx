@@ -62,7 +62,7 @@ export function Preview({ schema, name, color, sel, onSelect, host, state, aside
         <div className={clsx("items-center rounded-full bg-[#eaf0ff] p-1", narrow ? "hidden" : "flex")} role="group" aria-label="Screen size">
           {([["desktop", Monitor], ["mobile", Smartphone]] as const).map(([d, I]) => (
             <button key={d} type="button" onClick={() => setDevice(d)} aria-label={d === "desktop" ? "Computer" : "Phone"} title={d === "desktop" ? "Computer" : "Phone"} aria-pressed={device === d}
-              className={clsx("h-8 w-10 grid place-items-center rounded-full cursor-pointer", device === d ? "bg-white text-home-link" : "text-muted hover:text-ink")}>
+              className={clsx("h-8 w-10 grid place-items-center rounded-full cursor-pointer transition-colors", device === d ? "bg-white text-home-link" : "text-muted hover:text-ink")}>
               <I className="size-[18px]" />
             </button>
           ))}

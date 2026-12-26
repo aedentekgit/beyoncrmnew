@@ -37,8 +37,8 @@ export function SitePrompt({ signedIn }: { signedIn: boolean }) {
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); build(); } }}
           placeholder="We sell building materials to contractors. We send quotes, take orders and chase payments."
           className="block w-full resize-none bg-transparent px-5 sm:px-8 pt-5 sm:pt-7 pb-2 min-h-[124px] sm:min-h-[104px] text-[18px] sm:text-[20px] leading-[1.45] tracking-[-0.012em] outline-none placeholder:text-[#5c6792]" />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pl-5 sm:pl-8 pr-3 sm:pr-[18px] pb-3 sm:pb-[18px]">
-          <p id="prompt-help" role={short ? "alert" : undefined} className={clsx("text-[15px] sm:text-[16px]", short ? "text-[#a3261c]" : "text-muted")}>{short ? "Write a few more words about what you do." : "Free to build. No card needed."}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pl-5 max-sm:pl-3.5 sm:pl-8 pr-3 max-sm:pr-3.5 sm:pr-[18px] pb-3 max-sm:pb-3.5 sm:pb-[18px]">
+          <p id="prompt-help" role={short ? "alert" : undefined} className={clsx("text-[15px] max-sm:pl-1.5 sm:text-[16px]", short ? "text-[#a3261c]" : "text-muted")}>{short ? "Write a few more words about what you do." : "Free to build. No card needed."}</p>
           <button type="submit" disabled={pending} className="ml-auto max-sm:w-full h-[52px] sm:h-14 px-7 rounded-full bg-home text-white text-[16.5px] font-medium inline-flex items-center justify-center gap-2.5 hover:bg-home-hover cursor-pointer disabled:opacity-70">
             {pending ? <><Loader2 className="size-[18px] animate-spin" /> Opening</> : <>Build my CRM <ArrowRight className="size-[18px]" /></>}
           </button>

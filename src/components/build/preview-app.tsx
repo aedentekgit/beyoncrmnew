@@ -200,9 +200,9 @@ export function PreviewApp({ schema, name, mod, onSelect, mobile, fresh, ctx }: 
 
       <div className={clsx("relative flex-1 min-w-0 min-h-0 flex flex-col", mobile && "px-3 pt-3")}>
         {mobile && page === "home" && <div className="px-1 pb-3 flex items-center gap-2.5"><span className="size-9 shrink-0 rounded-[12px] grid place-items-center text-[16px] font-medium bg-[var(--crm)] text-[var(--crm-ink)]">{initial(name)}</span><span className="min-w-0 flex-1 text-[15.5px] font-medium truncate">{name || "Your CRM"}</span></div>}
-        {page === "home" ? <Home app={app} /> : page === "calendar" ? <Calendar app={app} /> : page === "reports" ? <Reports app={app} />
+        <div key={page === "module" ? mod.id : page} className={clsx("view-in flex-1 min-h-0 flex flex-col", !mobile && "@container")}>{page === "home" ? <Home app={app} /> : page === "calendar" ? <Calendar app={app} /> : page === "reports" ? <Reports app={app} />
           : page === "notifications" ? <Notifications app={app} read={read} onRead={() => setRead(true)} /> : page === "search" ? <SearchAll app={app} q={q} setQ={setQ} />
-          : <ModulePage key={mod.id} app={app} mod={mod} />}
+          : <ModulePage key={mod.id} app={app} mod={mod} />}</div>
         {opened && om && (or || opened.id === "new") && <RecordPanel key={`${opened.mod}${opened.id}`} app={app} mod={om} rec={or} onClose={() => setOpened(null)} />}
         {note && <p role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-max max-w-[calc(100%-24px)] rounded-full bg-ink text-white px-4 py-2.5 text-[13.5px]">{note}</p>}
       </div>
@@ -217,16 +217,15 @@ function PhoneNav({ schema, page, mod, unread, more, setMore, go }: { schema: Cr
   const tab = (key: string, label: string, icon: React.ReactNode, on: boolean, click: () => void, dot?: boolean) => (
     <button key={key} type="button" aria-pressed={on} onClick={click} className={clsx("tabbar-item", on && "is-on")}><span className="tabbar-icon">{icon}{dot && <span className="absolute right-3 top-0.5 size-2.5 rounded-full bg-[#d23b2e] ring-2 ring-white" />}</span><span className="max-w-full truncate">{label}</span></button>
   );
-  const row = (key: string, label: string, icon: React.ReactNode, click: () => void) => <button key={key} type="button" onClick={click} className="list-row w-full !min-h-[58px] text-left"><span aria-hidden className="list-icon !size-10">{icon}</span><span className="flex-1 text-[15.5px] font-medium">{label}</span><ChevronRight className="size-[18px] text-faint" /></button>;
+  const row = (key: string, label: string, sub: string, icon: React.ReactNode, click: () => void, count?: number) => <button key={key} type="button" onClick={click} className="list-row w-full !min-h-[60px] !py-2.5 text-left"><span aria-hidden className="list-icon !size-[42px]">{icon}</span><span className="min-w-0 flex-1"><span className="block truncate text-[15.5px] font-medium">{label}</span>{sub && <span className="block truncate text-[13.5px] text-muted">{sub}</span>}</span>{count ? <span className="min-w-6 h-6 px-1.5 rounded-full bg-[#d23b2e] text-white text-[13px] font-medium grid place-items-center">{count}</span> : <ChevronRight className="size-[18px] text-faint" />}</button>;
   const inTabs = page === "home" || (page === "module" && shown.some((m) => m.id === mod.id));
   return (
     <>
-      {more && (
-        <div className="absolute inset-0 z-20 flex flex-col justify-end bg-ink/40" onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
-          <div role="dialog" aria-label="More" className="max-h-[80%] overflow-y-auto rounded-t-[26px] bg-white px-4 pt-3 pb-5"><div className="mb-1 flex items-center justify-between"><span className="text-[18px] font-medium tracking-[-0.02em]">More</span><button type="button" onClick={() => setMore(false)} aria-label="Close" className="size-10 -mr-1 grid place-items-center rounded-full cursor-pointer"><X className="size-5" /></button></div>
-            {rest.map((m) => row(m.id, m.name, <Icon name={m.icon} />, () => go("module", m)))}{row("calendar", "Calendar", <CalendarDays />, () => go("calendar"))}{row("reports", "Reports", <BarChart3 />, () => go("reports"))}{row("notifications", "Notifications", <Bell />, () => go("notifications"))}{row("search", "Search everything", <Search />, () => go("search"))}</div>
+      {/* Over the address bar too, so the whole screen dims. */}
+        <div className={clsx("pv-veil absolute inset-x-0 bottom-0 -top-12 z-20 flex-col justify-end bg-[#10193f]/45", more ? "flex" : "hidden")} onMouseDown={(e) => e.target === e.currentTarget && setMore(false)}>
+          <div role="dialog" aria-label="More" className="pv-sheet max-h-[80%] overflow-y-auto rounded-t-[28px] bg-white px-4 pt-2.5 pb-4 [scrollbar-width:none]"><span aria-hidden className="sheet-grip" /><div className="mb-1 flex items-center justify-between"><span className="text-[18px] font-medium tracking-[-0.02em]">More</span><button type="button" onClick={() => setMore(false)} aria-label="Close" className="size-10 -mr-1 grid place-items-center rounded-full cursor-pointer"><X className="size-5" /></button></div>
+            {rest.map((m) => row(m.id, m.name, "", <Icon name={m.icon} />, () => go("module", m)))}{row("calendar", "Calendar", "Tasks and dates", <CalendarDays />, () => go("calendar"))}{row("reports", "Reports", "Totals and progress", <BarChart3 />, () => go("reports"))}{row("notifications", "Notifications", unread ? "" : "All read", <Bell />, () => go("notifications"), unread ? 2 : 0)}{row("search", "Search everything", "Every list at once", <Search />, () => go("search"))}</div>
         </div>
-      )}
       <nav aria-label="Preview menu" className="tabbar !static !z-0 shrink-0 !flex">
         {tab("home", "Home", <House />, page === "home", () => go("home"))}
         {shown.map((m) => tab(m.id, m.name, <Icon name={m.icon} />, page === "module" && m.id === mod.id, () => go("module", m)))}
@@ -246,6 +245,8 @@ const since = (app: App, days: number) => `${addDays(app.today, -days)}T00:00:00
 const AGO = ["just now", "1 hour ago", "3 hours ago", "yesterday", "2 days ago", "3 days ago"];
 
 function Home({ app }: { app: App }) {
+  // On a phone an odd number of tiles would leave a hole, so they become rows, as in the real CRM.
+  const asRows = app.mobile && app.schema.modules.length % 2 === 1;
   const { schema, ctx, mobile, today } = app;
   const p = pipeOf(schema), rows = p ? app.recs(p.m) : [], stages = (p?.stage.options ?? []).map((o) => ({ o, rs: rows.filter((r) => r.data[p!.stage.key] === o) }));
   const most = Math.max(1, ...stages.map((s) => s.rs.length));
@@ -258,14 +259,14 @@ function Home({ app }: { app: App }) {
         <div><h3 className="text-[24px] leading-tight tracking-[-0.035em]">Hello, {ctx.me.split(" ")[0]}</h3><p className="mt-0.5 text-[14px] text-muted">{due ? `${due} task${due === 1 ? " needs" : "s need"} you today.` : "Nothing is due today."}</p></div>
         <button type="button" onClick={() => app.open(add, "new")} className={mainBtn}>New {add.singular.toLowerCase()}</button>
       </div>
-      <div className="rounded-[20px] bg-white p-1.5 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
+      <div className={clsx("rounded-[20px] bg-white grid", asRows ? "px-3.5 py-1 divide-y divide-line" : "p-1.5 grid-cols-[repeat(auto-fit,minmax(130px,1fr))]")}>
         {schema.modules.map((m) => {
           const rs = app.recs(m), fresh = rs.filter((r) => r.createdAt >= since(app, 7)).length;
           return (
-            <button key={m.id} type="button" onClick={() => app.go("module", m)} className="min-w-0 text-left rounded-[15px] p-3 hover:bg-paper cursor-pointer">
-              <span className="flex items-center gap-1.5 text-[13.5px] text-muted"><Icon name={m.icon} className="size-4 shrink-0 text-[var(--crm-text)]" /> <span className="truncate">{m.name}</span></span>
-              <span className="mt-0.5 block text-[24px] leading-tight font-medium tracking-[-0.03em] tabular-nums">{rs.length}</span>
-              <span className="block text-[13px] text-muted">{fresh ? `${fresh} new this week` : rs.length ? "none new this week" : "none yet"}</span>
+            <button key={m.id} type="button" onClick={() => app.go("module", m)} className={clsx("min-w-0 text-left cursor-pointer", asRows ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3" : "rounded-[15px] p-3 hover:bg-paper")}>
+              <span className={clsx("flex items-center gap-1.5", asRows ? "text-[15.5px] font-medium" : "text-[13.5px] text-muted")}><Icon name={m.icon} className="size-4 shrink-0 text-[var(--crm-text)]" /> <span className="truncate">{m.name}</span></span>
+              <span className={clsx("block text-[24px] leading-tight font-medium tracking-[-0.03em] tabular-nums", asRows ? "col-start-2 row-start-1 row-span-2" : "mt-0.5")}>{rs.length}</span>
+              <span className={clsx("block text-[13px] text-muted", asRows && "pl-[22px]")}>{fresh ? `${fresh} new this week` : rs.length ? "none new this week" : "none yet"}</span>
             </button>
           );
         })}
@@ -366,16 +367,17 @@ function ModulePage({ app, mod }: { app: App; mod: Module }) {
       {!mobile && <div className="px-1 pt-1 pb-2.5 flex flex-wrap items-center gap-x-2 gap-y-2">
         <h3 className={clsx(h3, "min-w-0 truncate mr-1")}>{mod.name} <span className="text-[15px] text-muted tracking-normal tabular-nums">{filtering ? `${rows.length} of ${all.length}` : all.length}</span></h3>
         <div className={clsx("flex flex-wrap items-center gap-1.5", mobile ? "w-full" : "ml-auto")}>
-          <label className={clsx("h-9 rounded-full bg-white px-3.5 flex items-center gap-2 text-[13.5px] ring-1 ring-transparent focus-within:ring-[var(--crm)]", mobile ? "w-full" : "w-[170px]")}>
+          <label className={clsx("h-9 rounded-full bg-white px-3.5 flex items-center gap-2 text-[13.5px] ring-1 ring-transparent focus-within:ring-[var(--crm)]", mobile ? "w-full" : "w-[170px] @max-[600px]:w-[136px]")}>
             <Search className="size-3.5 shrink-0 text-[var(--crm-text)]" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${many}`} aria-label={`Search ${many}`} className="flex-1 min-w-0 bg-transparent outline-none placeholder:text-muted" />
             {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="text-muted hover:text-ink cursor-pointer"><X className="size-3.5" /></button>}
           </label>
           {pipe && <div className="flex rounded-full bg-white p-1">{([["board", "Board", Columns3], ["table", "List", Table2]] as const).map(([v, l, I]) => <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={clsx("h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full text-[13px] cursor-pointer", view === v ? "bg-ink text-white font-medium" : "text-ink-2 hover:bg-paper")}><I className="size-3.5" /> {l}</button>)}</div>}
-          {([["Saved views", Bookmark, "Saved views work in your real CRM: filter a list there, then save it."], ["Import", Upload, "Import works in your real CRM: bring in a spreadsheet there."], ["Export", Download, "Export works in your real CRM: download your records there."]] as const).map(([l, I, say]) => <button key={l} type="button" title={l} aria-label={l} onClick={() => app.say(say)} className={clsx(pillBtn, "!px-0 w-9 justify-center")}><I className="size-4" /></button>)}
+          <span className="contents @max-[600px]:hidden">{([["Saved views", Bookmark, "Saved views work in your real CRM: filter a list there, then save it."], ["Import", Upload, "Import works in your real CRM: bring in a spreadsheet there."], ["Export", Download, "Export works in your real CRM: download your records there."]] as const).map(([l, I, say]) => <button key={l} type="button" title={l} aria-label={l} onClick={() => app.say(say)} className={clsx(pillBtn, "!px-0 w-9 justify-center")}><I className="size-4" /></button>)}
+          </span>
           <button type="button" onClick={() => app.open(mod, "new")} className={mainBtn}><Plus className="size-3.5" /> New {one}</button>
         </div>
       </div>}
-      {(!mobile || filtersOpen) && <div className="px-1 pb-2.5 flex flex-wrap items-center gap-1.5 text-[13.5px]">
+      {(!mobile || filtersOpen) && <div className="px-1 pb-2.5 flex flex-wrap items-center gap-1.5 text-[13.5px] @max-[600px]:flex-nowrap @max-[600px]:overflow-x-auto @max-[600px]:[&>*]:shrink-0 [scrollbar-width:none]">
         <span className="inline-flex items-center gap-1.5 text-muted mr-0.5"><Filter className="size-3.5" /> Filter</span>
         {[...filterable.map((f) => ({ key: f.key, label: f.label, opts: options(f), text: (v: string) => show(f, v, ctx) })), { key: "_owner", label: "Owner", opts: [ctx.me, ...TEAM], text: (v: string) => v }].map((f) => (
           <label key={f.key} className={clsx("inline-flex items-center h-8 rounded-full bg-white pl-3 ring-1", filters[f.key] ? "ring-[var(--crm)] font-medium" : "ring-transparent")}><span className="text-muted font-normal whitespace-nowrap">{f.label}:</span>

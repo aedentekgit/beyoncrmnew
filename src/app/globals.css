@@ -116,6 +116,8 @@ html:has(.site) { --sb-page: #e2e9ff; }
 /* The public home page: the dashboard's typeface and text colours on white. */
 .site { --color-ink: #10193f; --color-ink-2: #33406f; --color-muted: #55608a; --sb: #bfcdfa; font-family: "Onest Variable", var(--font-geist-sans), system-ui, sans-serif; font-feature-settings: normal; line-height: 1.5; overflow-x: clip; }
 .site :is(h1, h2, h3) { font-weight: 500; }
+/* On phones the closing section is a rounded blue card. */
+@media (max-width: 639.98px) { .site .site-end { padding: 56px 18px 32px; border-radius: 30px; text-align: center; background: radial-gradient(110% 80% at 50% 0%, #2b3d96 0%, #131d4f 62%); } }
 .site .bg-home :focus-visible { outline-color: var(--color-home-accent); }
 @media (prefers-reduced-motion: no-preference) { html:has(.site) { scroll-behavior: smooth; } }
 /* A CRM as its team sees it: the same shapes, tinted with the customer's one colour (--crm, set inline). */
@@ -144,17 +146,16 @@ html:has(.adm)::-webkit-scrollbar, .adm::-webkit-scrollbar, .adm *::-webkit-scro
 /* While a popup is open, only the popup scrolls. */
 html:has(.adm):has(dialog[open], [data-confirm-dialog]) { overflow: hidden; }
 .adm:has(dialog[open]) .adm-panel { overflow: hidden; }
-.adm-dialog[open] { animation: pop-in .16s ease-out; }
 @keyframes panel-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 .adm-panel { animation: panel-in .28s cubic-bezier(.16,1,.3,1); }
-@media (prefers-reduced-motion: reduce) { .adm-panel, .adm-dialog[open] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .adm-panel { animation: none; } }
 
 /* ---- Phones and tablets ---------------------------------------------------------------------------- */
 
 /* A panel that slides up from the bottom. */
 .sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: min(88dvh, 780px); padding: 0; border: 0; border-radius: 30px 30px 0 0; background: #fff; color: var(--color-ink); overflow: hidden; }
-.sheet[open] { display: flex; flex-direction: column; animation: sheet-in .28s cubic-bezier(.16, 1, .3, 1); }
-.sheet::backdrop { background: rgba(16, 25, 63, .42); animation: fade-in .2s ease-out; }
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet::backdrop { background: rgba(16, 25, 63, .42); }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 .sheet-head { padding: 10px 20px 6px; touch-action: none; }
 .sheet-grip { display: block; width: 42px; height: 5px; margin: 0 auto 6px; border-radius: 9px; background: var(--color-line-strong); }
@@ -171,7 +172,7 @@ html:has(.adm):has(dialog[open], [data-confirm-dialog]) { overflow: hidden; }
 .phone-filters:not([open]) { display: none; }
 @media (min-width: 768px) { .phone-filters, .phone-filters:not([open]) { display: contents; } }
 @media (max-width: 767.98px) {
-  .phone-filters[open] { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 88dvh; overflow-y: auto; display: grid; gap: 12px; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; animation: sheet-in .28s cubic-bezier(.16, 1, .3, 1); }
+  .phone-filters[open] { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 88dvh; overflow-y: auto; display: grid; gap: 12px; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; }
   .phone-filters::backdrop { background: rgba(16, 25, 63, .42); }
   .phone-filters > :is(select, details) { width: 100%; max-width: none; }
   .phone-filters > select, .phone-filters summary { width: 100%; height: 50px; border-color: var(--color-line-strong); border-radius: 15px; justify-content: space-between; }
@@ -270,3 +271,81 @@ html:has(.adm):has(dialog[open], [data-confirm-dialog]) { overflow: hidden; }
 .nav-bar[data-state="loading"] { animation: nav-trickle 8s cubic-bezier(.1,.8,.2,1) forwards; }
 .nav-bar[data-state="done"] { transform: scaleX(1); opacity: 0; transition: transform .2s ease-out, opacity .3s ease .15s; }
 @media (prefers-reduced-motion: reduce) { .page-in, .pane-in, .delayed-in { animation: none; } .nav-bar { display: none; } }
+
+/* ---- Motion ------------------------------------------------------------------------------------------
+ * One set of movements for the website, the CRMs, the builder and the admin console. Things arrive quickly
+ * and settle softly, and what slides in slides out again. All of it is off for people who ask for less motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease: cubic-bezier(.16, 1, .3, 1); interpolate-size: allow-keywords; }
+  @layer base {
+    /* Colours and shapes ease between states; a pressed button gives a little. */
+    :is(.day, .adm, .site) :is(a, button, summary, input, select, textarea) { transition: color .18s, background-color .18s, border-color .18s, box-shadow .2s, opacity .18s, scale .22s var(--ease); }
+    :is(.day, .adm, .site) :is(button, a[class*="rounded-"]):active:not(:disabled, [draggable="true"]) { scale: .97; }
+  }
+  :is(.pick, .app-btn, .fab, .tabbar-item) { transition: color .18s, background-color .18s, scale .22s var(--ease); }
+  .fab:active { scale: .92; }
+  .tabbar-icon { transition: background-color .22s, color .22s; }
+  .tabbar-item.is-on .tabbar-icon > svg { animation: tab-pop .32s var(--ease); }
+
+  /* Panels from the bottom, on phones and tablets. */
+  .sheet { transform: translateY(calc(100% + 24px)); transition: transform .36s var(--ease), display .36s allow-discrete, overlay .36s allow-discrete; }
+  .sheet[open] { transform: none; }
+  :is(.sheet, .adm-dialog, .phone-filters)::backdrop { opacity: 0; transition: opacity .28s ease-out, display .28s allow-discrete, overlay .28s allow-discrete; }
+  :is(.sheet, .adm-dialog, .phone-filters)[open]::backdrop { opacity: 1; }
+  :is(.sheet, .adm-dialog):not([open]) { pointer-events: none; }
+  /* Popups in the middle of the screen. */
+  .adm-dialog { opacity: 0; scale: .97; transition: opacity .2s ease-out, scale .26s var(--ease), display .2s allow-discrete, overlay .2s allow-discrete; }
+  .adm-dialog[open] { opacity: 1; scale: 1; }
+  @starting-style {
+    .sheet[open] { transform: translateY(calc(100% + 24px)); }
+    :is(.sheet, .adm-dialog, .phone-filters)[open]::backdrop { opacity: 0; }
+    .adm-dialog[open] { opacity: 0; scale: .97; }
+  }
+  @media (max-width: 767.98px) {
+    .phone-filters { position: fixed; inset: auto 0 0 0; transform: translateY(100%); transition: transform .36s var(--ease), display .36s allow-discrete, overlay .36s allow-discrete; }
+    .phone-filters[open] { transform: none; }
+    .phone-filters:not([open]) { pointer-events: none; }
+    @starting-style { .phone-filters[open] { transform: translateY(100%); } }
+    .stage-in { animation: stage-in .32s var(--ease) backwards; }
+  }
+  .confirm[data-leaving] { opacity: 0; transition: opacity .15s ease-in; }
+
+  /* A tab, a view or a preview page that takes the place of another. */
+  .view-in { animation: view-in .34s var(--ease) backwards; }
+  .msg-in { animation: msg-in .36s var(--ease) backwards; }
+  .settle-in { animation: settle-in .4s var(--ease) backwards; }
+  .pv-veil { transition: opacity .26s ease-out, display .32s allow-discrete; }
+  .pv-veil.hidden { opacity: 0; pointer-events: none; }
+  .pv-sheet { transition: transform .34s var(--ease); }
+  .pv-veil.hidden .pv-sheet { transform: translateY(100%); }
+  @starting-style { .pv-veil.flex { opacity: 0; } .pv-veil.flex .pv-sheet { transform: translateY(100%); } }
+  .toast-in { animation: toast-in .4s var(--ease) backwards; }
+  [role="menu"] { animation: menu-in .18s var(--ease); }
+
+  /* The website's menu on phones. */
+  .drop { transition: opacity .2s ease-out, translate .28s var(--ease), display .2s allow-discrete; }
+  .drop.hidden { opacity: 0; translate: 0 -10px; }
+  @starting-style { .drop:not(.hidden) { opacity: 0; translate: 0 -10px; } }
+
+  /* Fold-outs open and close instead of jumping. */
+  .fold::details-content { height: 0; overflow: clip; transition: height .3s var(--ease), content-visibility .3s allow-discrete; }
+  .fold[open]::details-content { height: auto; }
+
+  /* The website: the first screen arrives in order, and sections ease in as they are scrolled to. */
+  .arrive { animation: arrive .8s var(--ease) var(--wait, 0ms) backwards; }
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 320px); }
+  }
+}
+@keyframes tab-pop { from { scale: .8; } to { scale: 1; } }
+@keyframes stage-in { from { opacity: 0; transform: translateX(calc(var(--side, 1) * 26px)); } to { opacity: 1; transform: none; } }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes settle-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+@keyframes menu-in { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes reveal { from { opacity: .001; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+/* On phones the builder's chat fades out under the steps above it and the box below it. */
+@media (max-width: 767.98px) { .chat-scroll { mask-image: linear-gradient(transparent, #000 14px calc(100% - 14px), transparent); } }

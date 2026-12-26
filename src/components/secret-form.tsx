@@ -13,7 +13,7 @@ export function SecretForm({ action, hidden, submit, children, secretLabel }: {
   const [state, run, pending] = useActionState(action, undefined);
   return (
     <div className="space-y-3">
-      <form action={run} className="flex flex-wrap items-end gap-2">
+      <form action={run} className="flex flex-wrap items-end gap-2 max-sm:[&>input]:!w-full max-sm:[&>button]:w-full max-sm:[&>button]:!h-[50px]">
         {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         {children}
         <Button type="submit" disabled={pending}>{pending && <Loader2 className="size-4 animate-spin" />} {submit}</Button>

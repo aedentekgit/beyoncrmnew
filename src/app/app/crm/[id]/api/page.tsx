@@ -73,9 +73,9 @@ export default async function Api({ params }: { params: Promise<{ id: string }> 
             <div className="px-6 py-4 border-t border-line">
               <SecretForm action={addWebhook} hidden={{ crmId: crm.id }} submit="Add webhook" secretLabel="Secret">
                 <input name="url" type="url" required placeholder="https://example.com/hooks/crm" className="field !w-80 max-w-full" aria-label="Webhook URL" />
-                <div className="flex flex-wrap gap-1.5 w-full">
+                <div className="flex flex-wrap gap-1.5 w-full max-sm:grid max-sm:gap-2">
                   {["record.created", "record.updated", "record.deleted"].map((e) => (
-                    <label key={e} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line bg-white text-[13.5px] font-mono cursor-pointer">
+                    <label key={e} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line bg-white text-[13.5px] font-mono cursor-pointer max-sm:h-12 max-sm:gap-2.5 max-sm:px-3.5 max-sm:rounded-[14px] max-sm:text-[15px] max-sm:[&>input]:size-[18px]">
                       <input type="checkbox" name="events" value={e} defaultChecked className="size-3.5 accent-home" /> {e}
                     </label>
                   ))}

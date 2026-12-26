@@ -122,7 +122,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
                   </div>
                 )}
                 {g.id === "paddle" && (
-                  <details className="group rounded-[18px] bg-[#f3f6ff] text-[14px] text-[#33406f]">
+                  <details className="fold group rounded-[18px] bg-[#f3f6ff] text-[14px] text-[#33406f]">
                     <summary className="flex items-center gap-2 px-4 py-3 cursor-pointer list-none font-medium text-[#10193f] [&::-webkit-details-marker]:hidden">
                       Three settings to make in Paddle
                       <ChevronDown className="ml-auto size-4 text-[#55608a] transition-transform group-open:rotate-180" />

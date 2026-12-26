@@ -20,9 +20,9 @@ export function FormBuilderFields({ modules, team, me }: { modules: M[]; team: {
       <label className="block"><span className="label">Intro <span className="text-faint font-normal">(optional)</span></span><textarea name="intro" rows={2} maxLength={400} className="field" placeholder="Tell us what you need and we'll reply within a day." /></label>
       <fieldset>
         <legend className="label">Fields to ask for</legend>
-        <div className="flex flex-wrap gap-1.5" key={mk}>
+        <div className="flex flex-wrap gap-1.5 max-md:grid max-md:grid-cols-2 max-md:gap-2" key={mk}>
           {mod?.fields.map((f, i) => (
-            <label key={f.key} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line bg-white text-[13px] cursor-pointer has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
+            <label key={f.key} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line bg-white text-[13px] cursor-pointer max-md:h-12 max-md:gap-2.5 max-md:px-3.5 max-md:rounded-[14px] max-md:text-[15px] max-md:leading-tight max-md:min-w-0 max-md:[&>input]:size-[18px] max-md:[&>input]:shrink-0 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
               <input type="checkbox" name="fields" value={f.key} defaultChecked={i < 4 || f.required} className="size-3.5 accent-home" /> {f.label}{f.required && <span className="text-coral">*</span>}
             </label>
           ))}

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition, type CSSProperties } from "react";
 import clsx from "clsx";
 import { ArrowRight, Ellipsis } from "lucide-react";
 import { formatMoney, type CurrencyCode } from "@/lib/format";
@@ -26,15 +26,18 @@ export function Kanban({ stages, cards, href, move, editable, money, currency = 
   const orphaned = optimistic.some((c) => !stages.includes(c.stage));
   const columns = orphaned ? [NONE, ...stages] : stages;
   const inStage = (st: string) => (st === NONE ? optimistic.filter((c) => !stages.includes(c.stage)) : optimistic.filter((c) => c.stage === st));
-  const moveTo = (id: string, stage: string) => start(async () => { setOptimistic({ id, stage }); await move(id, stage); });
+  const [moved, setMoved] = useState<string>();
+  const moveTo = (id: string, stage: string) => { setMoved(id); start(async () => { setOptimistic({ id, stage }); await move(id, stage); }); };
 
   // Phones show one stage at a time: tap its name, or swipe.
   const [picked, setPicked] = useState<string>();
   const now = picked && columns.includes(picked) ? picked : columns.find((c) => inStage(c).length) ?? columns[0];
   const touch = useRef<{ x: number; y: number } | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  const [side, setSide] = useState(1);
   const show = (st: string | undefined) => {
     if (!st) return;
+    setSide(columns.indexOf(st) < columns.indexOf(now) ? -1 : 1);
     setPicked(st);
     const el = tabs.current?.children[columns.indexOf(st)] as HTMLElement | undefined;
     if (el && tabs.current) tabs.current.scrollTo({ left: el.offsetLeft - 60, behavior: "smooth" });
@@ -55,7 +58,7 @@ export function Kanban({ stages, cards, href, move, editable, money, currency = 
           </button>
         ))}
       </div>
-      <div className="flex gap-3 overflow-x-auto pb-4">
+      <div className="flex gap-3 overflow-x-auto pb-4" style={{ "--side": side } as CSSProperties}>
       {columns.map((st, ci) => {
         const none = st === NONE;
         const i = orphaned ? ci - 1 : ci;
@@ -63,7 +66,7 @@ export function Kanban({ stages, cards, href, move, editable, money, currency = 
         const total = cs.reduce((a, c) => a + (c.value ?? 0), 0);
         const next = none ? stages[0] : stageAfter(stages, st);
         return (
-          <div key={st} className={clsx("w-[284px] shrink-0 rounded-[22px] bg-white/60 p-2.5 max-md:w-full max-md:bg-transparent max-md:p-0 tab:w-auto tab:min-w-[214px] tab:flex-1", st !== now && "max-md:hidden")}
+          <div key={st} className={clsx("stage-in w-[284px] shrink-0 rounded-[22px] bg-white/60 p-2.5 max-md:w-full max-md:bg-transparent max-md:p-0 tab:w-auto tab:min-w-[214px] tab:flex-1", st !== now && "max-md:hidden")}
             onDragOver={(e) => editable && !none && e.preventDefault()}
             onDrop={(e) => {
               if (none) return;
@@ -77,7 +80,7 @@ export function Kanban({ stages, cards, href, move, editable, money, currency = 
             <div className="space-y-2 min-h-16 mt-1 max-md:space-y-2.5">
               {cs.length === 0 && <p className="md:hidden rounded-[22px] bg-white px-5 py-8 text-center text-[15.5px] text-muted">Nothing in {none ? "this column" : st} yet.</p>}
               {cs.map((c) => (
-                <div key={c.id} className="max-md:rounded-[22px] max-md:bg-white tab:rounded-[18px] tab:bg-white">
+                <div key={c.id} className={clsx(moved === c.id && "settle-in", "max-md:rounded-[22px] max-md:bg-white tab:rounded-[18px] tab:bg-white")}>
                   <Link href={`${href}/${c.id}`} draggable={editable} onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}
                     className={clsx("block rounded-[16px] bg-white p-3.5 hover:shadow-[0_14px_30px_-18px_rgba(20,24,43,.5)] transition-shadow max-md:p-4 max-md:shadow-none tab:shadow-none", editable && "cursor-grab active:cursor-grabbing")}>
                     <span className="md:hidden block"><CardBody c={c.card} hideStage /></span>

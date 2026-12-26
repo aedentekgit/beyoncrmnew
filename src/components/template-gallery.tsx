@@ -20,7 +20,7 @@ export function TemplateGallery({ templates, bare }: { templates: GalleryTemplat
 
   return (
     <>
-      {!bare && <div className="flex gap-1.5 mb-5 overflow-x-auto pb-1 [scrollbar-width:none] max-sm:-mx-4 max-sm:px-4 sm:flex-wrap">
+      {!bare && <div className="flex gap-1.5 mb-5 overflow-x-auto pb-1 [scrollbar-width:none] max-sm:-mx-4 max-sm:px-4 sm:flex-wrap tab:flex-nowrap tab:-mx-6 tab:px-6">
         <Chip active={cat === null} onClick={() => setCat(null)} label="All" count={templates.length} />
         {cats.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)} label={c} count={templates.filter((t) => t.category === c).length} />)}
       </div>}

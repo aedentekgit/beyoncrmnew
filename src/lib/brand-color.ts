@@ -13,11 +13,22 @@ export function inkOn(hex: string): "#ffffff" | "#14182b" {
   return 1.05 / (l + 0.05) >= 4.5 || 1.05 / (l + 0.05) >= (l + 0.05) / 0.0595 ? "#ffffff" : "#14182b";
 }
 
+/** Black, white and grey have no tint to give: mixed with white they turn into a flat, dirty grey. */
+const neutral = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(...c) - Math.min(...c) < 24;
+};
+const valid = (hex: string) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#3355ff");
+const pageTint = (hex: string) => (neutral(hex) ? "#eff2f8" : `color-mix(in srgb,${hex} 9%,#fff)`);
+
 /** The same tint for the page's own scroll bar, which belongs to <html> and can't see the variables below it. */
 export function crmPageCss(color: string): string {
-  const c = /^#[0-9a-f]{6}$/i.test(color) ? color : "#3355ff";
-  return `html:root{--sb:color-mix(in srgb,${c} 32%,#fff);--sb-hover:color-mix(in srgb,${c} 60%,#fff);--sb-page:color-mix(in srgb,${c} 9%,#fff);background:color-mix(in srgb,${c} 9%,#fff)}`;
+  const c = valid(color);
+  return `html:root{--sb:color-mix(in srgb,${c} 32%,#fff);--sb-hover:color-mix(in srgb,${c} 60%,#fff);--sb-page:${pageTint(c)};background:${pageTint(c)}}`;
 }
 
-/** The CSS variables behind the .crm look: a whole CRM tinted with its owner's one colour. */
-export const crmTheme = (color: string) => ({ "--crm": color, "--crm-ink": inkOn(color) }) as CSSProperties;
+/** The CSS variables behind the .crm look: a whole CRM tinted with its owner's one colour. Colourless brands get cool, clean tints instead. */
+export const crmTheme = (color: string) => ({
+  "--crm": color, "--crm-ink": inkOn(color),
+  ...(neutral(valid(color)) && { "--crm-page": pageTint(valid(color)), "--color-brand-soft": "#e3e8f4", "--color-line": "#e6eaf3", "--color-line-strong": "#ccd4e4", "--color-paper": "#f3f5fa", "--sb": "#c5cede", "--sb-hover": "#98a4bd" }),
+}) as CSSProperties;

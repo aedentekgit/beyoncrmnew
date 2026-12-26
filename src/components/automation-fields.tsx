@@ -121,12 +121,12 @@ export function AutomationFields({ modules, team, delays }: { modules: M[]; team
             <ValueInput field={sField} name="setValue" />
           </>}
         </div>
-        <label className="mt-3 flex items-center gap-2 text-sm text-ink-2">
+        <label className="mt-3 flex items-center gap-2 max-sm:flex-wrap text-sm text-ink-2">
           When
-          <select name="delay" className="field !h-9 !w-44" defaultValue="0">
+          <select name="delay" className="field !h-9 !w-44 max-sm:flex-1" defaultValue="0">
             {delays.map(([m, l]) => <option key={m} value={m}>{l}</option>)}
           </select>
-          <span className="text-[12.5px] text-muted">Delayed rules check the condition again before acting.</span>
+          <span className="text-[12.5px] max-sm:text-[14px] max-sm:w-full text-muted">Delayed rules check the condition again before acting.</span>
         </label>
         {action !== "set" && <p className="text-[12.5px] text-muted mt-2">Use {"{{title}}"} for the record's name and {"{{by}}"} for who made the change.</p>}
       </div>

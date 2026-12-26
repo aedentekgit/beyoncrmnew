@@ -92,7 +92,7 @@ export default async function System() {
                   <span className="text-muted">{b.kind} · {size(b.bytes)}</span>
                   <a href={`/admin/backups/${b.name}`} className="ml-auto inline-flex items-center gap-1.5 text-brand font-medium hover:underline"><Download className="size-3.5" /> Download</a>
                 </div>
-                <details className="mt-1">
+                <details className="fold mt-1">
                   <summary className="cursor-pointer text-[14px] text-muted hover:text-ink w-fit">Restore this backup…</summary>
                   <div className="mt-2 rounded-[18px] bg-[#fdf0ee] p-4">
                     <p className="text-[14px] text-ink-2 mb-3">Everything every customer changed after this backup is replaced, including plans. A copy of today&rsquo;s data is saved first, API keys stay as they are, and everyone signs in again.</p>

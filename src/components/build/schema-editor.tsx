@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import clsx from "clsx";
 import { ArrowDown, ArrowUp, Eye, Lock, Plus, Trash2 } from "lucide-react";
 import type { CrmSchema, Field, FieldAccess, FieldType, Module } from "@/lib/types";
@@ -55,10 +56,10 @@ export function SchemaEditor({ schema, savedKeys, update, sel, setSel, limit, pl
       {/* Brand colour */}
       <section>
         <h2 className={head}>Colour</h2>
-        <div className="mt-3 flex flex-wrap gap-2.5" role="radiogroup" aria-label="Brand colour">
+        <div className="mt-3 flex flex-wrap gap-2.5 max-sm:grid max-sm:grid-cols-[repeat(var(--n),minmax(0,1fr))] max-sm:gap-2" style={{ "--n": COLORS.length } as CSSProperties} role="radiogroup" aria-label="Brand colour">
           {COLORS.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={color.toLowerCase() === c.toLowerCase()} onClick={() => setColor(c)} aria-label={c}
-              className={clsx("size-10 rounded-[13px] cursor-pointer transition-shadow", color.toLowerCase() === c.toLowerCase() ? "ring-2 ring-ink ring-offset-[3px]" : "hover:ring-2 hover:ring-[#b9c8ff] hover:ring-offset-2")} style={{ background: c }} />
+              className={clsx("size-10 max-sm:size-auto max-sm:aspect-square max-sm:rounded-[11px] rounded-[13px] cursor-pointer transition-shadow", color.toLowerCase() === c.toLowerCase() ? "ring-2 ring-ink ring-offset-[3px]" : "hover:ring-2 hover:ring-[#b9c8ff] hover:ring-offset-2")} style={{ background: c }} />
           ))}
         </div>
       </section>
@@ -69,19 +70,19 @@ export function SchemaEditor({ schema, savedKeys, update, sel, setSel, limit, pl
           <h2 className={head}>Modules</h2>
           <span className={clsx("text-[14px]", atLimit ? "text-[#7a4b00]" : "text-muted")}>{schema.modules.length} of {limit} on {planName}</span>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2" style={{ "--a": 2 - (schema.modules.length % 2), "--b": 3 - (schema.modules.length % 3) } as CSSProperties}>
           {schema.modules.map((m) => (
             <button key={m.id} type="button" onClick={() => setSel(m.id)}
-              className={clsx("h-11 px-4 rounded-full text-[15px] inline-flex items-center gap-2 cursor-pointer transition-colors",
+              className={clsx("h-12 max-lg:h-[52px] px-4 rounded-[17px] text-[15px] inline-flex items-center gap-2 min-w-0 text-left cursor-pointer transition-colors",
                 m.id === mod?.id ? "bg-home text-white font-medium" : "bg-[#eaf0ff] text-ink hover:bg-[#dbe4ff]")}>
-              <Icon name={m.icon} className="size-4" /> {m.name}
-              <span className={clsx("text-[13.5px] tabular-nums", m.id === mod?.id ? "text-white" : "text-muted")}>{m.fields.length}</span>
+              <Icon name={m.icon} className="size-4 shrink-0" /> <span className="truncate">{m.name}</span>
+              <span className={clsx("text-[13.5px] tabular-nums ml-auto", m.id === mod?.id ? "text-white" : "text-muted")}>{m.fields.length}</span>
             </button>
           ))}
           <button type="button" onClick={addModule}
-            className={clsx("h-11 px-4 rounded-full text-[15px] inline-flex items-center gap-1.5 cursor-pointer border-2 border-dashed transition-colors",
+            className={clsx("h-12 max-lg:h-[52px] px-2 rounded-[17px] text-[15px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer border-2 border-dashed transition-colors [grid-column:span_var(--a)] sm:[grid-column:span_var(--b)]",
               atLimit ? "border-[#ecc979] text-[#7a4b00] hover:bg-[#fff4dc]" : "border-[#b9c8ff] text-home-link hover:bg-paper")}>
-            {atLimit ? <Lock className="size-4" /> : <Plus className="size-4" />} {atLimit ? "More with a paid plan" : "Add module"}
+            {atLimit ? <Lock className="size-4" /> : <Plus className="size-4" />} {atLimit ? "Upgrade for more" : "Add module"}
           </button>
         </div>
       </section>
@@ -143,7 +144,7 @@ export function SchemaEditor({ schema, savedKeys, update, sel, setSel, limit, pl
                   <div className="flex flex-wrap items-center gap-2">
                     <input className="field flex-1 min-w-[150px]" value={f.label} maxLength={60} aria-label="Field label"
                       onChange={(e) => updField(f.id, { label: e.target.value, ...(!savedKeys.has(f.key) ? { key: uniqueKey(mod, e.target.value, f.id) } : {}) })} />
-                    <select className="field !w-[172px]" value={f.type} aria-label="Field type"
+                    <select className="field !w-[172px] max-sm:flex-1" value={f.type} aria-label="Field type"
                       onChange={(e) => updField(f.id, {
                         type: e.target.value as FieldType,
                         options: e.target.value === "select" || e.target.value === "multiselect" ? f.options ?? ["Option 1", "Option 2"] : undefined,

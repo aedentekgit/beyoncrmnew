@@ -63,7 +63,7 @@ export default async function Security() {
           <h2 className="font-semibold">Active sessions</h2>
           <Badge>{sessions.length}</Badge>
           {others > 0 && (
-            <form action={revokeOtherSessions} className="ml-auto">
+            <form action={revokeOtherSessions} className="ml-auto max-sm:w-full max-sm:[&_button]:w-full max-sm:[&_button]:h-12">
               <Submit variant="secondary" confirm={{
                 title: `Sign out ${others} other session${others === 1 ? "" : "s"}?`,
                 body: "Every other device and browser signed in to this account will need to sign in again. You stay signed in here.",

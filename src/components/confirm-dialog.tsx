@@ -35,20 +35,26 @@ export function confirmDialog(opts: ConfirmOptions | string): Promise<boolean> {
 
 export function ConfirmHost() {
   const [req, setReq] = useState<Request | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const gone = useRef<ReturnType<typeof setTimeout>>(undefined);
   const confirmBtn = useRef<HTMLButtonElement>(null);
   const opener = useRef<Element | null>(null);
 
   useEffect(() => {
     show = (r) => {
       opener.current = document.activeElement;
+      clearTimeout(gone.current);
+      setLeaving(false);
       setReq((prev) => { prev?.resolve(false); return r; });
     };
     return () => { show = null; };
   }, []);
 
   const close = (ok: boolean) => {
+    if (leaving) return;
     req?.resolve(ok);
-    setReq(null);
+    setLeaving(true);
+    gone.current = setTimeout(() => { setReq(null); setLeaving(false); }, 150);
     // Give focus back to whatever opened the dialog.
     (opener.current as HTMLElement | null)?.focus?.();
   };
@@ -77,10 +83,10 @@ export function ConfirmHost() {
   const Icon = danger ? AlertTriangle : HelpCircle;
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] grid place-items-center bg-ink/40 backdrop-blur-[2px] p-4 animate-[fade-in_.12s_ease-out]"
+    <div data-leaving={leaving || undefined} className="confirm fixed inset-0 z-[200] grid place-items-center bg-ink/40 backdrop-blur-[2px] p-4 animate-[fade-in_.18s_ease-out]"
       onMouseDown={(e) => e.target === e.currentTarget && close(false)}>
       <div data-confirm-dialog role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={req.body ? "confirm-body" : undefined}
-        className={clsx("w-full rounded-2xl bg-white p-6 shadow-pop animate-[pop-in_.14s_ease-out]", req.items?.length ? "max-w-[520px]" : "max-w-[420px]")}>
+        className={clsx("w-full rounded-2xl bg-white p-6 shadow-pop animate-[pop-in_.24s_cubic-bezier(.16,1,.3,1)]", req.items?.length ? "max-w-[520px]" : "max-w-[420px]")}>
         <div className="flex items-start gap-3.5">
           <span className={clsx("size-10 shrink-0 rounded-full grid place-items-center", danger ? "bg-coral-soft text-coral" : "bg-brand-soft text-brand")}>
             <Icon className="size-5" />

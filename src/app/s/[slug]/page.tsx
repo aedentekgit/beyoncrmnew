@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { ChevronRight, FileSpreadsheet, UserPlus } from "lucide-react";
@@ -75,14 +76,14 @@ export default async function RuntimeHome({ params }: { params: Promise<{ slug: 
         </ul>
       )}
 
-      <div className="rounded-[24px] bg-white p-2 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] max-sm:grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <div className={clsx("rounded-[24px] bg-white p-2 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] max-sm:grid-cols-2 tab:!grid-cols-[repeat(var(--tiles),minmax(0,1fr))]", mods.length % 2 && "max-sm:!grid-cols-1 max-sm:divide-y max-sm:divide-line max-sm:!px-4 max-sm:!py-1")} style={{ "--tiles": mods.length <= 5 ? mods.length : Math.ceil(mods.length / 2) } as CSSProperties}>
         {mods.map((m) => {
           const rs = listRecords(crm.id, m.key), fresh = rs.filter((r) => r.createdAt > weekAgo).length;
           return (
-            <Link key={m.key} href={`${base}/m/${m.key}`} className="rounded-[18px] p-3.5 sm:p-4 hover:bg-paper min-w-0">
-              <span className="flex items-center gap-2 text-[14.5px] text-muted"><Icon name={m.icon} className="size-[17px] shrink-0 text-[var(--crm-text)]" /> <span className="truncate">{m.name}</span></span>
-              <span className="mt-1 block text-[30px] leading-tight font-medium tracking-[-0.035em] tabular-nums">{rs.length.toLocaleString("en-US")}</span>
-              <span className="block text-[14px] text-muted">{fresh ? `${fresh} new this week` : rs.length ? "none new this week" : "none yet"}</span>
+            <Link key={m.key} href={`${base}/m/${m.key}`} className={clsx("rounded-[18px] p-3.5 sm:p-4 hover:bg-paper min-w-0", mods.length > 4 && "tab:!px-2.5 tab:[&_svg]:hidden tab:[&>span:last-child]:text-[13px]", mods.length % 2 && "max-sm:rounded-none max-sm:px-0 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-4")}>
+              <span className={clsx("flex items-center gap-2 text-[14.5px] text-muted", mods.length % 2 && "max-sm:text-[16.5px] max-sm:font-medium max-sm:text-ink")}><Icon name={m.icon} className="size-[17px] shrink-0 text-[var(--crm-text)]" /> <span className="truncate">{m.name}</span></span>
+              <span className={clsx("mt-1 block text-[30px] leading-tight font-medium tracking-[-0.035em] tabular-nums", mods.length % 2 && "max-sm:mt-0 max-sm:col-start-2 max-sm:row-start-1 max-sm:row-span-2")}>{rs.length.toLocaleString("en-US")}</span>
+              <span className={clsx("block text-[14px] text-muted", mods.length % 2 && "max-sm:pl-[25px]")}>{fresh ? `${fresh} new this week` : rs.length ? "none new this week" : "none yet"}</span>
             </Link>
           );
         })}

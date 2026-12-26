@@ -23,10 +23,10 @@ export default async function Notifications({ params }: { params: Promise<{ slug
   return (
     <RuntimeShell a={a} active="__notifications">
       <div>
-        <div className="flex flex-wrap items-center gap-3 mb-5">
-          <h1 className="text-[30px] leading-tight tracking-[-0.035em]">Notifications</h1>
-          {unread > 0 && <span className="text-[15px] text-muted self-end pb-1">{unread} unread</span>}
-          {unread > 0 && <form action={markAllRead.bind(null, slug)} className="ml-auto"><Submit><CheckCheck className="size-3.5" /> Mark all as read</Submit></form>}
+        <div className="flex flex-wrap items-center gap-3 mb-5 max-sm:mb-3.5">
+          <h1 className="text-[30px] max-sm:text-[28px] leading-tight tracking-[-0.035em]">Notifications</h1>
+          {unread > 0 && <span className="text-[15px] text-muted self-end pb-1 max-sm:order-last max-sm:w-full max-sm:-mt-3">{unread} unread</span>}
+          {unread > 0 && <form action={markAllRead.bind(null, slug)} className="ml-auto"><Submit><CheckCheck className="size-3.5" /> Mark all <span className="max-sm:hidden -mx-1">as</span> read</Submit></form>}
         </div>
         {list.length === 0 ? (
           <Empty icon={<Bell className="size-5" />} title="You're all caught up" body="When someone assigns you a task, it shows up here and in your email." />

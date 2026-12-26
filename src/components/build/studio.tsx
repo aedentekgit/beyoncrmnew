@@ -1,4 +1,5 @@
 "use client";
+import { glide } from "@/lib/motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
@@ -263,7 +264,7 @@ export function AppChat({ app, crmId, onApp }: { app: StudioApp; crmId: string; 
   const [error, setError] = useState<string>();
   const end = useRef<HTMLDivElement>(null);
   const building = app.agent === "building";
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [app.chat.length, building]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: glide() }); }, [app.chat.length, building]);
 
   const send = async () => {
     const msg = text.trim();

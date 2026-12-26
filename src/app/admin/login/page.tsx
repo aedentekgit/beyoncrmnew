@@ -48,7 +48,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
                 Two-factor is off. To turn it on, run <code className="font-mono text-[13px] whitespace-nowrap">npm run admin:setup</code> on the server.
               </p>
             )}
-            <details className="mt-5 text-[14px] text-[#55608a]">
+            <details className="fold mt-5 text-[14px] text-[#55608a]">
               <summary className="cursor-pointer w-fit hover:text-[#10193f]">Forgot the email or password?</summary>
               <p className="mt-2 leading-relaxed">The password is stored scrambled, so nobody can look it up. Run <code className="font-mono text-[13px] whitespace-nowrap">npm run admin:setup</code> on the server to set a new one, then restart the app.</p>
             </details>

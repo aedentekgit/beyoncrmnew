@@ -29,17 +29,17 @@ export default async function CrmLayout({ children, params }: { children: React.
       )}
       <CrmHead id={crm.id} name={crm.name}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-4 mb-5 max-md:mb-4">
-        <div className="flex items-center gap-4 min-w-0 max-w-full">
+        <div className="flex items-center gap-4 min-w-0 max-w-full max-md:w-full max-md:items-start max-md:gap-3.5">
         <CrmMark name={crm.name} color={crm.color} src={logoUrl(crm)} className="size-14 shrink-0 rounded-[18px] text-[23px]" />
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h1 className="text-[26px] sm:text-[30px] leading-tight tracking-[-0.035em] truncate">{crm.name}</h1>
+        <div className="min-w-0 max-md:flex-1">
+          <div className="flex items-center gap-1.5 max-md:items-start max-md:justify-between">
+            <h1 className="text-[26px] sm:text-[30px] leading-tight tracking-[-0.035em] md:truncate max-md:text-[24px] max-md:leading-[1.15] max-md:line-clamp-2 max-md:text-balance">{crm.name}</h1>
             {others.length > 1 && <CrmSwitcher current={crm.id} crms={others} />}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px]">
             <StatusChip crm={crm} />
             <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[14px] font-medium bg-[#d9e3ff] text-[#1c36b0]">{plan(crm.plan).name}</span>
-            <a href={`https://${host}`} target="_blank" rel="noreferrer" className="text-muted hover:text-ink hover:underline break-all">{host}</a>
+            <a href={`https://${host}`} target="_blank" rel="noreferrer" className="text-muted hover:text-ink hover:underline break-all max-md:order-last max-md:w-full max-md:truncate max-md:text-[15px]">{host}</a>
           </div>
         </div>
         </div>
