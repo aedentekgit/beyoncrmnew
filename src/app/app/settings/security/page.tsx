@@ -10,6 +10,7 @@ import { ago } from "@/components/crm-card";
 import { Section } from "@/components/settings-section";
 import { revokeOtherSessions, revokeSession } from "../../actions";
 import { changePassword } from "../actions";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata = { title: "Password & security" };
 
@@ -36,15 +37,15 @@ export default async function Security() {
           <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-3 gap-3">
             <div>
               <label className="label" htmlFor="current">Current password</label>
-              <input id="current" name="current" type="password" required autoComplete="current-password" className="field" />
+              <PasswordInput id="current" name="current" required autoComplete="current-password" />
             </div>
             <div>
               <label className="label" htmlFor="password">New password</label>
-              <input id="password" name="password" type="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters" className="field" />
+              <PasswordInput id="password" name="password" required minLength={10} autoComplete="new-password" placeholder="At least 10 characters" />
             </div>
             <div>
               <label className="label" htmlFor="confirm">Type it again</label>
-              <input id="confirm" name="confirm" type="password" required minLength={10} autoComplete="new-password" className="field" />
+              <PasswordInput id="confirm" name="confirm" required minLength={10} autoComplete="new-password" />
             </div>
           </div>
         </ActionForm>
@@ -71,7 +72,7 @@ export default async function Security() {
             </form>
           )}
         </div>
-        <ul className="divide-y divide-line text-sm">
+        <ul className="divide-y divide-line text-[14.5px]">
           {sessions.map((s) => (
             <li key={s.id} className="py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
               <div className="min-w-0 flex-1">
@@ -79,7 +80,7 @@ export default async function Security() {
                   <span className="truncate">{device(s.userAgent)}</span>
                   {s.id === current && <Badge tone="mint">This device</Badge>}
                 </div>
-                <div className="text-faint font-mono text-[12px]">{s.ip} · signed in {formatDate(s.createdAt, loc)} · active {ago(s.lastSeenAt)}</div>
+                <div className="text-faint font-mono text-[13.5px]">{s.ip} · signed in {formatDate(s.createdAt, loc)} · active {ago(s.lastSeenAt)}</div>
               </div>
               {s.id !== current && (
                 <form action={revokeSession.bind(null, s.id)}>

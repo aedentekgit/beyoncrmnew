@@ -1,18 +1,12 @@
-/**
- * Shown the instant you click a link in the admin sidebar, while the next page renders, so the
- * console never seems to freeze. Shapes roughly match a page: title, a band, two panels.
- */
+/** Shown the instant you click a link, while the next page renders. Shapes roughly match a page. */
 export default function Loading() {
-  const bar = "rounded-lg bg-[#e6e9f0] animate-pulse motion-reduce:animate-none";
+  const bar = "bg-white/70 animate-pulse motion-reduce:animate-none";
   return (
     <div className="delayed-in" role="status" aria-live="polite" aria-label="Loading">
-      <div className={`${bar} h-7 w-48`} />
-      <div className={`${bar} h-4 w-80 mt-3`} />
-      <div className={`${bar} h-[116px] w-full mt-8 !rounded-2xl`} />
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1.55fr_1fr] gap-6">
-        <div className={`${bar} h-56 !rounded-2xl`} />
-        <div className={`${bar} h-56 !rounded-2xl`} />
-      </div>
+      <div className={`${bar} h-9 w-56 rounded-2xl`} />
+      <div className={`${bar} h-4 w-72 mt-3 rounded-lg`} />
+      <div className={`${bar} h-11 w-full mt-6 rounded-full`} />
+      <div className={`${bar} h-[420px] w-full mt-4 rounded-[24px]`} />
       <span className="sr-only">Loading</span>
     </div>
   );

@@ -11,7 +11,7 @@ export default async function Reset({ searchParams }: { searchParams: Promise<{ 
   if (!user) {
     return (
       <>
-        <h1 className="text-[28px] font-semibold tracking-[-0.025em]">This link has expired</h1>
+        <h1 className="text-[32px] leading-tight tracking-[-0.035em]">This link has expired</h1>
         <p className="text-muted mt-1.5 mb-8">Reset links work once and last 1 hour. Ask for a new one and use the newest email.</p>
         <Link href="/forgot" className="text-ink font-medium underline underline-offset-4">Send a new reset link</Link>
       </>
@@ -19,7 +19,7 @@ export default async function Reset({ searchParams }: { searchParams: Promise<{ 
   }
   return (
     <>
-      <h1 className="text-[28px] font-semibold tracking-[-0.025em]">Choose a new password</h1>
+      <h1 className="text-[32px] leading-tight tracking-[-0.035em]">Choose a new password</h1>
       <p className="text-muted mt-1.5 mb-8">For <span className="text-ink-2 font-medium">{user.email}</span>. You&rsquo;ll be signed out on every device.</p>
       <AuthForm action={resetPassword} submit="Save new password" hidden={{ token }}
         fields={[

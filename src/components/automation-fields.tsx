@@ -37,7 +37,7 @@ export function AutomationFields({ modules, team, delays }: { modules: M[]; team
   const tField = fields.find((f) => f.key === tf);
   const sField = fields.find((f) => f.key === sf);
   const cField = mod?.condFields.find((f) => f.key === cf);
-  const step = "text-[11px] font-semibold uppercase tracking-[0.08em] text-faint mb-2";
+  const step = "text-[14px] font-medium text-ink-2 mb-2";
 
   return (
     <div className="space-y-5 @container">
@@ -103,7 +103,7 @@ export function AutomationFields({ modules, team, delays }: { modules: M[]; team
               <option value="">No due date</option><option value="0">Due the same day</option><option value="1">Due next day</option>
               <option value="3">Due in 3 days</option><option value="7">Due in a week</option>
             </select>
-            <input name="taskBody" required maxLength={500} className="field @xl:col-span-3" placeholder="Task, e.g. Call {{title}} to say hello" />
+            <input name="taskBody" aria-label="Task" required maxLength={500} className="field @xl:col-span-3" placeholder="Task, e.g. Call {{title}} to say hello" />
           </>}
           {action === "notify" && <>
             <select name="notifyTo" className="field @xl:col-span-2" defaultValue={team[0] ?? "__actor"} aria-label="Notify">

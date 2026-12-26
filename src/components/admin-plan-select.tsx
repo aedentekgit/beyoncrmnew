@@ -15,7 +15,7 @@ export function AdminPlanSelect({ crmName, plan, plans, action }: {
   const [value, setValue] = useState(plan);
   const [msg, setMsg] = useState<string>();
   const [pending, start] = useTransition();
-  const tone = value === "free" ? "bg-[#f0f2f6] text-[#5b647a] border-[#e3e7ef]" : "bg-[#e8ecff] text-[#2a3fb8] border-[#d3dbff]";
+  const tone = value === "free" ? "bg-[#edf0fb] text-[#47527d]" : "bg-[#e4ebff] text-[#1c36b0]";
   return (
     <span className="inline-flex items-center gap-1.5" title={msg}>
       <select aria-label={`Plan for ${crmName}`} value={value} disabled={pending}
@@ -38,7 +38,7 @@ export function AdminPlanSelect({ crmName, plan, plans, action }: {
             if (r?.error) setValue(plan);
           });
         }}
-        className={`h-8 rounded-lg border pl-2.5 pr-6 text-[13px] font-medium cursor-pointer disabled:opacity-60 ${tone}`}>
+        className={`h-9 rounded-full border-0 pl-3.5 !pr-9 text-[13.5px] font-medium cursor-pointer disabled:opacity-60 ${tone}`}>
         {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
       {pending && <Loader2 className="size-3.5 animate-spin text-[#667085]" />}

@@ -85,7 +85,7 @@ export function Logo({ className, dark, markOnly }: { className?: string; dark?:
 
 export function PageHeader({ title, description, actions, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+    <div className="page-head flex flex-wrap items-end justify-between gap-4 mb-6">
       <div className="min-w-0">
         {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}
         <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em]">{title}</h1>

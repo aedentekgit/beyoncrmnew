@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { inkOn } from "@/lib/brand-color";
 
 /**
  * The CRM's logo, or its initial on the brand colour when no logo is uploaded.
@@ -10,7 +11,7 @@ export function CrmMark({ name, color, src, className }: { name: string; color: 
     return <img src={src} alt={`${name} logo`} className={clsx("object-contain bg-white", className)} />;
   }
   return (
-    <span className={clsx("grid place-items-center text-white font-semibold shrink-0", className)} style={{ background: color }}>
+    <span className={clsx("grid place-items-center font-semibold shrink-0", className)} style={{ background: color, color: inkOn(color) }}>
       {name.slice(0, 1).toUpperCase()}
     </span>
   );

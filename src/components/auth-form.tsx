@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
+import { PasswordInput } from "./password-input";
 import { Button } from "./ui";
 import type { FormState } from "@/app/(auth)/actions";
 
@@ -23,8 +24,10 @@ export function AuthForm({
       {fields.map((f) => (
         <div key={f.name}>
           <label className="label" htmlFor={f.name}>{f.label}</label>
-          <input id={f.name} name={f.name} type={f.type || "text"} placeholder={f.placeholder} autoComplete={f.autoComplete}
-            inputMode={f.inputMode} minLength={f.minLength} required className="field" />
+          {f.type === "password"
+            ? <PasswordInput id={f.name} name={f.name} placeholder={f.placeholder} autoComplete={f.autoComplete} minLength={f.minLength} required />
+            : <input id={f.name} name={f.name} type={f.type || "text"} placeholder={f.placeholder} autoComplete={f.autoComplete}
+                inputMode={f.inputMode} minLength={f.minLength} required className="field" />}
         </div>
       ))}
       {aside}

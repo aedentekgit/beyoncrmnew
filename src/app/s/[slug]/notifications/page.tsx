@@ -22,11 +22,10 @@ export default async function Notifications({ params }: { params: Promise<{ slug
 
   return (
     <RuntimeShell a={a} active="__notifications">
-      <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <Bell className="size-5" style={{ color: crm.color }} />
-          <h1 className="text-[24px] font-semibold tracking-[-0.02em]">Notifications</h1>
-          {unread > 0 && <span className="text-sm text-muted">{unread} unread</span>}
+      <div>
+        <div className="flex flex-wrap items-center gap-3 mb-5">
+          <h1 className="text-[30px] leading-tight tracking-[-0.035em]">Notifications</h1>
+          {unread > 0 && <span className="text-[15px] text-muted self-end pb-1">{unread} unread</span>}
           {unread > 0 && <form action={markAllRead.bind(null, slug)} className="ml-auto"><Submit><CheckCheck className="size-3.5" /> Mark all as read</Submit></form>}
         </div>
         {list.length === 0 ? (
@@ -35,10 +34,10 @@ export default async function Notifications({ params }: { params: Promise<{ slug
           <ul className="card divide-y divide-line overflow-hidden">
             {list.map((n) => (
               <li key={n.id}>
-                <Link href={`${base}${n.href}`} className={clsx("flex items-start gap-3 px-5 py-3.5 hover:bg-paper", !n.read && "bg-white")}>
+                <Link href={`${base}${n.href}`} className={clsx("flex items-start gap-3 px-5 sm:px-6 py-4 hover:bg-paper")}>
                   <span className={clsx("mt-1.5 size-2 rounded-full shrink-0", n.read ? "bg-transparent" : "bg-[var(--crm)]")} aria-label={n.read ? undefined : "Unread"} />
-                  <span className={clsx("flex-1 text-sm", n.read ? "text-muted" : "text-ink font-medium")}>{n.text}</span>
-                  <span className="text-[12px] text-faint shrink-0">{ago(n.at)}</span>
+                  <span className={clsx("flex-1 text-[15px]", n.read ? "text-muted" : "text-ink font-medium")}>{n.text}</span>
+                  <span className="text-[13.5px] text-faint shrink-0">{ago(n.at)}</span>
                 </Link>
               </li>
             ))}

@@ -41,16 +41,16 @@ export function ViewsMenu({ href, views, current, canShare, save, remove }: {
 
   return (
     <div ref={box} className="relative flex items-center gap-1">
-      <label className="relative inline-flex items-center h-10 rounded-[10px] border border-line-strong bg-white text-[13.5px] hover:bg-paper">
-        <Bookmark className={clsx("size-4 ml-3 shrink-0", active ? "text-[var(--crm,#3355ff)]" : "text-faint")} />
+      <label className="relative inline-flex items-center h-11 rounded-full bg-white text-[15px]">
+        <Bookmark className={clsx("size-[17px] ml-4 shrink-0", active ? "text-[var(--crm,#131d4f)]" : "text-faint")} />
         <select aria-label="Saved views" value={active?.id ?? ""} disabled={busy}
           onChange={(e) => {
             const v = views.find((x) => x.id === e.target.value);
             start(() => router.push(v?.query ? `${href}?${v.query}` : href));
           }}
-          className="appearance-none bg-transparent pl-2 pr-3 h-full cursor-pointer focus:outline-none max-w-[200px] truncate">
+          className="appearance-none bg-transparent pl-2 !pr-10 h-full cursor-pointer focus:outline-none max-w-[200px] truncate">
           <option value="">{views.length ? "All records" : "No saved views"}</option>
-          {views.map((v) => <option key={v.id} value={v.id}>{v.shared ? "👥 " : ""}{v.name}</option>)}
+          {views.map((v) => <option key={v.id} value={v.id}>{v.shared ? "Team: " : ""}{v.name}</option>)}
         </select>
       </label>
       {active?.canDelete && (
@@ -64,33 +64,33 @@ export function ViewsMenu({ href, views, current, canShare, save, remove }: {
             });
             if (ok) start(async () => { await remove(view.id); router.push(href); });
           }}
-          className="size-10 grid place-items-center rounded-[10px] text-faint hover:text-coral hover:bg-coral-soft cursor-pointer">
+          className="size-11 grid place-items-center rounded-full text-ink-2 hover:text-coral hover:bg-coral-soft cursor-pointer">
           {busy ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
         </button>
       )}
       {!active && current && (
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-          className="h-10 px-3 rounded-[10px] text-[13.5px] font-medium text-ink-2 hover:bg-black/[.04] cursor-pointer whitespace-nowrap">
+          className="h-11 px-4 rounded-full text-[15px] font-medium text-ink-2 hover:bg-white/70 cursor-pointer whitespace-nowrap">
           Save view
         </button>
       )}
       {open && (
-        <form action={run} className="absolute right-0 top-12 z-30 w-72 card p-4 shadow-pop space-y-3">
+        <form action={run} className="absolute right-0 top-[52px] z-30 w-80 card p-5 !shadow-[0_24px_48px_-20px_rgba(20,24,43,.45)] space-y-3">
           <input type="hidden" name="query" value={current} />
           <div>
             <label className="label" htmlFor="view-name">View name</label>
             <input id="view-name" name="name" autoFocus required maxLength={40} placeholder="e.g. Hot leads this month" className="field" />
           </div>
           {canShare && (
-            <label className="flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer">
-              <input type="checkbox" name="shared" className="size-4 accent-[var(--crm,#3355ff)]" />
+            <label className="flex items-center gap-2 text-[14.5px] text-ink-2 cursor-pointer">
+              <input type="checkbox" name="shared" className="size-4 accent-[var(--crm,#131d4f)]" />
               <Users className="size-3.5 text-muted" /> Share with the whole team
             </label>
           )}
           {state?.error && <p role="alert" className="text-[13px] text-coral">{state.error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setOpen(false)} className="h-9 px-3 rounded-lg text-sm text-ink-2 hover:bg-black/[.04] cursor-pointer">Cancel</button>
-            <button type="submit" disabled={pending} className="h-9 px-4 rounded-lg text-sm font-medium text-white bg-[var(--crm,#0b0d12)] hover:brightness-95 disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5">
+            <button type="button" onClick={() => setOpen(false)} className="h-11 px-4 rounded-full text-[15px] text-ink-2 hover:bg-paper cursor-pointer">Cancel</button>
+            <button type="submit" disabled={pending} className="h-11 px-5 rounded-full text-[15px] font-medium text-[var(--crm-ink,#fff)] bg-[var(--crm,#0b0d12)] hover:brightness-95 disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5">
               {pending && <Loader2 className="size-3.5 animate-spin" />} Save
             </button>
           </div>

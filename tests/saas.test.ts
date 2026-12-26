@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyBillingEvent, awaitingConfirmation, changeUserEmail, hasSubscription, memberMatches, overLimits, parseDatabase, pushAudit } from "../src/lib/saas-core.ts";
 import { isBackupName, manualToPrune } from "../src/lib/jobs-core.ts";
-import { isOnline } from "../src/lib/plans.ts";
+import { isOnline } from "../src/lib/plans-core.ts";
 import type { AuditEvent, Crm, Database, User } from "../src/lib/types.ts";
 
 const user = (id: string, email: string, emailVerified?: boolean): User => ({ id, email, name: id, passwordHash: "", mfaEnabled: false, emailVerified, createdAt: "" });

@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
-    "@fontsource/instrument-serif": "^5.2.7",
+    "@fontsource-variable/onest": "^6.0.0",
     "clsx": "^2.1.1",
     "geist": "^1.5.1",
     "lucide-react": "^0.544.0",

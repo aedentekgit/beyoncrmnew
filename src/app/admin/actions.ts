@@ -17,11 +17,43 @@ import { appUrl, sendMail } from "@/lib/mail";
 import { changeUserEmail, hasSubscription } from "@/lib/saas-core";
 import { dropCrm, removeCrmFiles } from "@/lib/purge";
 import { paddle, type PaddleError } from "@/lib/paddle";
+import { plan, PLANS_KEY, planSettings } from "@/lib/plans";
+import { cleanPlanSettings, DEFAULT_SETTINGS, PLAN_IDS, PLAN_NAMES, planSettingsProblem, type PlanSettings } from "@/lib/plans-core";
 import type { PlanId, User } from "@/lib/types";
 
 export type AdminState = { error?: string; ok?: string; link?: string } | undefined;
 
 const refresh = () => revalidatePath("/admin", "layout");
+
+// ---- Plans -------------------------------------------------------------------------------
+
+type PlansResult = { error: string; field?: string } | { ok: string; settings: PlanSettings };
+
+/** Prices and limits, for every CRM on each plan. Checked again here: the browser's check is only for speed. */
+export async function savePlans(input: PlanSettings): Promise<PlansResult> {
+  const admin = await requireAdminAction();
+  const next = cleanPlanSettings(input);
+  const problem = planSettingsProblem(next);
+  if (problem) return problem;
+  const before = planSettings();
+  const changes = PLAN_IDS.flatMap((id) => (Object.keys(next.plans[id]) as (keyof PlanSettings["plans"]["free"])[])
+    .filter((k) => next.plans[id][k] !== before.plans[id][k]).map((k) => `${PLAN_NAMES[id]} ${k}: ${before.plans[id][k]} to ${next.plans[id][k]}`));
+  if (next.freeCrms !== before.freeCrms) changes.push(`Free CRMs per account: ${before.freeCrms} to ${next.freeCrms}`);
+  if (!changes.length) return { ok: "No change.", settings: before };
+  await mutate((db) => {
+    db.settings ??= {};
+    // Nothing is kept when it equals the standard plans, so later improvements to those still arrive.
+    if (JSON.stringify(next) === JSON.stringify(cleanPlanSettings(DEFAULT_SETTINGS))) delete db.settings[PLANS_KEY];
+    else db.settings[PLANS_KEY] = JSON.stringify(next);
+  });
+  await adminAudit(admin, "plans.changed", changes.length === 1 ? changes[0] : `${changes.length} changes`, { changes });
+  revalidatePath("/", "layout");
+  return { ok: "Saved. The new prices and limits are in use now.", settings: next };
+}
+
+export async function resetPlans(): Promise<PlansResult> {
+  return savePlans(DEFAULT_SETTINGS);
+}
 
 // ---- Integrations ------------------------------------------------------------------------
 
@@ -135,14 +167,19 @@ async function runTest(group: SettingGroup): Promise<{ ok: boolean; message: str
       if (!token) return { ok: false, message: "Add the client-side token (Paddle › Developer tools › Authentication). The checkout can't open without it." };
       if (sandbox ? !token.startsWith("test_") : !token.startsWith("live_")) return { ok: false, message: `The client-side token is for the other environment. Your API key is ${mode}, so the token should start with ${sandbox ? "test_" : "live_"}.` };
       // Each plan's price must exist in this Paddle account (and the key must be allowed to read prices).
-      const plans = [["Starter", "PADDLE_PRICE_STARTER"], ["Pro", "PADDLE_PRICE_PRO"], ["Business", "PADDLE_PRICE_BUSINESS"]] as const;
+      const plans = [["Starter", "PADDLE_PRICE_STARTER", "starter"], ["Pro", "PADDLE_PRICE_PRO", "pro"], ["Business", "PADDLE_PRICE_BUSINESS", "business"]] as const;
+      const different: string[] = [];
       const missing = plans.filter(([, k]) => !config(k)).map(([n]) => n);
       if (missing.length) return { ok: false, message: `Connected (${mode}), but these price IDs are missing: ${missing.join(", ")}.` };
-      for (const [name, k] of plans) {
+      for (const [name, k, planId] of plans) {
         try {
-          const p = await paddle<{ status?: string; billing_cycle?: { interval?: string } | null }>("GET", `/prices/${encodeURIComponent(config(k)!)}`);
+          const p = await paddle<{ status?: string; billing_cycle?: { interval?: string } | null; unit_price?: { amount: string; currency_code: string } }>("GET", `/prices/${encodeURIComponent(config(k)!)}`);
           if (p.status && p.status !== "active") return { ok: false, message: `The ${name} price is ${p.status} in Paddle. Make it active.` };
           if (!p.billing_cycle) return { ok: false, message: `The ${name} price is a one-time price. Plans need a recurring (monthly) price.` };
+          // Paddle's price is what's charged, so it should be the one customers were shown.
+          const cur = p.unit_price?.currency_code, paid = Number(p.unit_price?.amount) / 100;
+          const shown = cur === "USD" ? plan(planId).priceUsd : cur === "INR" ? plan(planId).priceInr : null;
+          if (shown !== null && paid !== shown) different.push(`${name} is ${paid} ${cur} in Paddle but ${shown} ${cur} on your Plans page`);
         } catch (e) {
           const err = e as PaddleError;
           if (err.status === 401 || err.status === 403) return { ok: false, message: `Paddle rejected the API key${err.status === 403 ? " (it needs permission to read prices and write transactions)" : ""}.` };
@@ -151,6 +188,7 @@ async function runTest(group: SettingGroup): Promise<{ ok: boolean; message: str
         }
       }
       if (!config("PADDLE_WEBHOOK_SECRET")) return { ok: false, message: `Connected (${mode}) and all 3 prices found, but the webhook secret key is missing, so paid plans won't switch on.` };
+      if (different.length) return { ok: false, message: `Connected (${mode}), but the prices don't match: ${different.join("; ")}. Customers pay the Paddle price.` };
       return { ok: true, message: `Connected (${mode}). All 3 prices are active and recurring, and the webhook secret is set.` };
     }
     if (group === "stripe") {
@@ -193,6 +231,26 @@ export async function sendTestEmail(_: AdminState, fd: FormData): Promise<AdminS
   const r = await sendMail({ to, subject: "BeyonCRM test email", text: `This is a test from the BeyonCRM admin dashboard, sent by ${admin.email}. If you can read it, email delivery works.` });
   await adminAudit(admin, "email.tested", to.replace(/(.).+@/, "$1•••@"), { sent: r.sent });
   return r.sent ? { ok: `Sent to ${to}. Check the inbox (and spam folder).` } : { error: r.error ? `Not sent: ${r.error}` : "Not sent: email isn't configured. Add a Resend API key above." };
+}
+
+// ---- Search ------------------------------------------------------------------------------
+
+export interface AdminHit { kind: "CRM" | "User" | "Page" | "Setting"; title: string; sub: string; href: string; color?: string }
+
+/** Ctrl K: CRMs and accounts whose name, link, domain or email holds every word. */
+export async function adminSearch(query: string): Promise<AdminHit[]> {
+  await requireAdminAction();
+  const words = query.trim().toLowerCase().slice(0, 100).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const db = read();
+  const email = new Map(db.users.map((u) => [u.id, u.email]));
+  const has = (text: string) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
+  const crms = db.crms.filter((c) => has(`${c.name} ${c.slug} ${c.domains.map((d) => d.host).join(" ")} ${email.get(c.ownerId) ?? ""}`)).slice(0, 6)
+    .map((c): AdminHit => ({ kind: "CRM", title: c.name, sub: email.get(c.ownerId) ?? "Deleted account", href: `/admin/crms?view=${c.id}`, color: c.color }));
+  const users = db.users.filter((u) => has(`${u.name} ${u.email}`)).slice(0, 6)
+    .map((u): AdminHit => ({ kind: "User", title: u.name, sub: u.email, href: `/admin/users?view=${u.id}` }));
+  // What the person typed appears in the title: those first.
+  return [...crms, ...users].sort((a, b) => Number(b.title.toLowerCase().includes(words[0])) - Number(a.title.toLowerCase().includes(words[0])));
 }
 
 // ---- Users ---------------------------------------------------------------------------------

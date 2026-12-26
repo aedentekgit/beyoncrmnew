@@ -19,10 +19,10 @@ export default async function Billing() {
     <>
       {!paymentProvider() && <Notice tone="amber">Payments aren&rsquo;t switched on yet, so plan changes apply straight away at no charge.</Notice>}
       <Section title="Plans" icon={<CreditCard />} description="Each CRM has its own plan. Change one from that CRM's Plan & billing tab.">
-        {owned.length === 0 ? <p className="text-sm text-muted">You don&rsquo;t own a CRM yet. Every new CRM starts on the Free plan.</p> : (
+        {owned.length === 0 ? <p className="text-[14.5px] text-muted">You don&rsquo;t own a CRM yet. Every new CRM starts on the Free plan.</p> : (
           <div className="overflow-x-auto -mx-6">
-            <table className="w-full text-sm min-w-[560px]">
-              <thead className="text-left text-[12px] text-muted bg-paper">
+            <table className="phone-cards w-full text-[14.5px] min-w-[560px]">
+              <thead className="text-left text-[13.5px] text-muted bg-paper">
                 <tr>{["CRM", "Plan", "Records", "Seats", "Per month", ""].map((h) => <th key={h} className="px-6 py-2.5 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
@@ -30,12 +30,12 @@ export default async function Billing() {
                   const p = plan(c.plan);
                   return (
                     <tr key={c.id} className="border-t border-line">
-                      <td className="px-6 py-3"><span className="inline-flex items-center gap-2"><span className="size-3 rounded-[3px]" style={{ background: c.color }} />{c.name}</span></td>
-                      <td className="px-6 py-3"><Badge tone={c.plan === "free" ? "neutral" : "brand"}>{p.name}</Badge></td>
-                      <td className="px-6 py-3 tabular-nums text-ink-2">{countRecords(c.id).toLocaleString()} / {p.limits.records.toLocaleString()}</td>
-                      <td className="px-6 py-3 tabular-nums text-ink-2">{c.members.length + 1} / {p.limits.seats}</td>
-                      <td className="px-6 py-3 tabular-nums">{p.priceUsd ? `$${p.priceUsd}` : "Free"}</td>
-                      <td className="px-6 py-3 text-right"><Link href={`/app/crm/${c.id}/billing`} className="text-brand text-[13px] hover:underline whitespace-nowrap">Change plan</Link></td>
+                      <td className="px-6 py-3 max-md:text-[16px] max-md:font-medium"><span className="inline-flex items-center gap-2"><span className="size-3 rounded-[3px]" style={{ background: c.color }} />{c.name}</span></td>
+                      <td data-l="Plan" className="px-6 py-3"><Badge tone={c.plan === "free" ? "neutral" : "brand"}>{p.name}</Badge></td>
+                      <td data-l="Records" className="px-6 py-3 tabular-nums text-ink-2">{countRecords(c.id).toLocaleString()} / {p.limits.records.toLocaleString()}</td>
+                      <td data-l="People" className="px-6 py-3 tabular-nums text-ink-2">{c.members.length + 1} / {p.limits.seats}</td>
+                      <td data-l="Per month" className="px-6 py-3 tabular-nums">{p.priceUsd ? `$${p.priceUsd}` : "Free"}</td>
+                      <td className="px-6 py-3 text-right"><Link href={`/app/crm/${c.id}/billing`} className="hit text-brand text-[14px] max-md:text-[15.5px] hover:underline whitespace-nowrap">Change plan</Link></td>
                     </tr>
                   );
                 })}
@@ -43,7 +43,7 @@ export default async function Billing() {
               <tfoot>
                 <tr className="border-t border-line-strong">
                   <td className="px-6 py-3 font-medium" colSpan={4}>Total</td>
-                  <td className="px-6 py-3 font-semibold tabular-nums" colSpan={2}>${total}/mo <span className="text-muted font-normal">· ₹{totalInr.toLocaleString("en-IN")} in India</span></td>
+                  <td className="px-6 py-3 font-semibold tabular-nums" colSpan={2}>${total}/mo <span className="max-md:hidden text-muted font-normal">· ₹{totalInr.toLocaleString("en-IN")} in India</span><span className="md:hidden text-muted font-normal">₹{totalInr.toLocaleString("en-IN")} in India</span></td>
                 </tr>
               </tfoot>
             </table>

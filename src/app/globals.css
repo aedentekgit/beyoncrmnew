@@ -5,7 +5,6 @@
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: "Instrument Serif", Georgia, serif;
 
   --color-ink: #0b0d12;
   --color-ink-2: #2b303b;
@@ -24,13 +23,21 @@
   --color-amber-soft: #fff4d6;
   --color-coral: #c5352a;
   --color-coral-soft: #fdecea;
-  --color-night: #07080c;
+  /* The blue of the public home page, used all through the dashboard, the admin console and the builder. */
+  --color-home: #131d4f;
+  --color-home-hover: #22307a;
+  --color-home-link: #2339a7; /* the same blue, light enough to read as a link on white */
+  --color-home-accent: #a9b8ff;
 
   --radius-xl: 14px;
   --radius-2xl: 20px;
   --shadow-card: 0 1px 0 rgba(11, 13, 18, 0.04), 0 1px 3px rgba(11, 13, 18, 0.06);
   --shadow-pop: 0 12px 32px -12px rgba(11, 13, 18, 0.25), 0 2px 6px rgba(11, 13, 18, 0.06);
 }
+
+/* Tablets: touch screens between a phone and a laptop. A laptop of the same width keeps the desktop view. */
+@custom-variant tab (@media (min-width: 768px) and (max-width: 1279.98px) and (pointer: coarse));
+@custom-variant tabup (@media (min-width: 768px) and (max-width: 1023.98px) and (pointer: coarse));
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
@@ -43,7 +50,6 @@
   /* First Tab stop on every page: jumps past the menu. */
   .skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; transform: translateY(-200%); padding: 10px 16px; border-radius: 10px; background: var(--color-ink); color: white; font-size: 14px; }
   .skip-link:focus { transform: none; }
-  .display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
   .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--card-r, var(--radius-xl)); box-shadow: var(--shadow-card); }
   /* Owner dashboard theme: brand-blue pill buttons and rounder cards, matching the home screen. */
@@ -51,12 +57,9 @@
   .field { width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--color-line-strong); background: white; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
   textarea.field { height: auto; padding: 10px 12px; line-height: 1.5; }
   .field:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 4px rgba(51, 85, 255, 0.12); }
+  /* Edge draws its own eye in password boxes; ours is enough. */
+  input::-ms-reveal { display: none; }
   .label { display: block; font-size: 13px; font-weight: 500; color: var(--color-ink-2); margin-bottom: 6px; }
-  .grid-bg {
-    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse at 50% 0%, black 30%, transparent 75%);
-  }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -67,9 +70,190 @@
 @media (prefers-reduced-motion: reduce) { [data-confirm-dialog], [data-confirm-dialog] * { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
 
+/*
+ * Scroll bars: slim, rounded, no arrows, in the light tint of whatever they sit in (--sb).
+ * Drawn with ::-webkit-scrollbar because the standard properties keep the arrows on Windows, and
+ * setting those would switch this off. Firefox has no arrows and takes the standard ones.
+ */
+:root { color-scheme: light; --sb: #c3cff5; --sb-hover: #93a7ee; --sb-page: transparent; }
+html:has(.day) { --sb-page: #eaf0ff; background: #eaf0ff; }
+.day { --sb: #bfcdfa; --sb-hover: #8aa1f4; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--sb) transparent; } }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-track { margin: 8px; }
+html::-webkit-scrollbar-track { margin: 0; background: var(--sb-page); }
+::-webkit-scrollbar-thumb { min-width: 44px; min-height: 44px; border: 3px solid transparent; border-radius: 99px; background: var(--sb) padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background: var(--sb-hover) padding-box; }
+
+/* "Daylight": the look of the admin console (.adm) and the customer dashboard (.day). Shared cards, buttons and fields pick up its colours and shapes. */
+.adm, .day {
+  --color-ink: #10193f; --color-ink-2: #33406f; --color-muted: #55608a; --color-faint: #5c6792;
+  --color-line: #e3e9fb; --color-line-strong: #cbd7fb; --color-paper: #f3f6ff; --color-brand-soft: #e4ebff;
+  --color-brand: #2339a7; --color-brand-ink: #131d4f;
+  --btn-bg: var(--color-home); --btn-bg-hover: var(--color-home-hover); --btn-r: 9999px; --card-r: 24px; --shadow-card: none;
+  background: #eaf0ff; color: #10193f; font-family: "Onest Variable", var(--font-geist-sans), system-ui, sans-serif;
+  /* The body turns on alternate letter shapes made for another typeface. */
+  font-feature-settings: normal;
+  overflow-x: clip;
+}
+.adm .card, .day .card { border-color: transparent; }
+.adm .field, .day .field { height: 44px; border-radius: 14px; border-color: #cbd7fb; }
+.adm textarea.field, .day textarea.field { height: auto; }
+.adm select, .day select { appearance: none; padding-right: 38px; background-repeat: no-repeat; background-position: right 14px center; background-size: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333406f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.day select.preview-pick { padding-right: 26px; background-position: right 9px center; background-size: 12px; }
+.day :is(h1, h2, .font-semibold, .font-bold) { font-weight: 500; }
+.day .eyebrow { font-family: inherit; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.day { min-height: 100vh; }
+.adm .field:focus, .day .field:focus { box-shadow: 0 0 0 4px rgba(35, 57, 167, .14); }
+/* A surface in the home page's blue: its glow at the top, darker towards the edges. home-grid adds its fine lines. */
+.home-blue { background: radial-gradient(80% 130% at 50% 0%, #1d2a66 0%, #131d4f 52%, #0d1539 100%); }
+.home-blue.home-grid { background: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 56px 56px, linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 56px 56px, radial-gradient(90% 90% at 50% 0%, #1d2a66 0%, #131d4f 50%, #0d1539 100%); }
+.home-blue :focus-visible { outline-color: var(--color-home-accent); }
+html:has(.site) { --sb-page: #e2e9ff; }
+/* The public home page: the dashboard's typeface and text colours on white. */
+.site { --color-ink: #10193f; --color-ink-2: #33406f; --color-muted: #55608a; --sb: #bfcdfa; font-family: "Onest Variable", var(--font-geist-sans), system-ui, sans-serif; font-feature-settings: normal; line-height: 1.5; overflow-x: clip; }
+.site :is(h1, h2, h3) { font-weight: 500; }
+.site .bg-home :focus-visible { outline-color: var(--color-home-accent); }
+@media (prefers-reduced-motion: no-preference) { html:has(.site) { scroll-behavior: smooth; } }
+/* A CRM as its team sees it: the same shapes, tinted with the customer's one colour (--crm, set inline). */
+.day.crm, .crm-look {
+  --sb: color-mix(in srgb, var(--crm) 32%, #fff); --sb-hover: color-mix(in srgb, var(--crm) 60%, #fff);
+  --crm-page: color-mix(in srgb, var(--crm) 9%, #fff); --crm-text: color-mix(in srgb, var(--crm) 62%, #0b0d12);
+  --color-ink: #14182b; --color-ink-2: #3a4058; --color-muted: #575d74; --color-faint: #5f667d;
+  --color-line: color-mix(in srgb, var(--crm) 9%, #e8eaf0); --color-line-strong: color-mix(in srgb, var(--crm) 22%, #d3d7e2);
+  --color-paper: color-mix(in srgb, var(--crm) 5%, #fff); --color-brand-soft: color-mix(in srgb, var(--crm) 13%, #fff);
+  --btn-bg: var(--crm); --btn-bg-hover: color-mix(in srgb, var(--crm) 88%, #000);
+  background: var(--crm-page); color: var(--color-ink);
+}
+.day.crm .field { border-color: var(--color-line-strong); }
+.day.crm .field:focus { border-color: var(--crm); box-shadow: 0 0 0 4px color-mix(in srgb, var(--crm) 16%, transparent); }
+.day.crm [class*="--btn-bg,"] { color: var(--crm-ink); }
+.day.crm :focus-visible { outline-color: var(--crm-text); }
+/* The same height as the boxes they sit beside. */
+.day form button[type="submit"].h-10 { height: 44px; padding-inline: 20px; }
+.day .page-head h1 { font-size: 30px; letter-spacing: -.035em; }
+html:has(.day):has(dialog[open], [data-confirm-dialog], [aria-modal="true"]) { overflow: hidden; scrollbar-gutter: stable; }
+/* On small screens the details take the list's place, so its filters step aside too. */
+@media (max-width: 1023px) { .adm:has(.adm-panel) .adm-filters { display: none; } }
+/* No scroll bars in the admin console; wheel, touch and keys scroll as usual. */
+html:has(.adm), .adm, .adm * { scrollbar-width: none; }
+html:has(.adm)::-webkit-scrollbar, .adm::-webkit-scrollbar, .adm *::-webkit-scrollbar { display: none; }
+/* While a popup is open, only the popup scrolls. */
+html:has(.adm):has(dialog[open], [data-confirm-dialog]) { overflow: hidden; }
+.adm:has(dialog[open]) .adm-panel { overflow: hidden; }
+.adm-dialog[open] { animation: pop-in .16s ease-out; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.adm-panel { animation: panel-in .28s cubic-bezier(.16,1,.3,1); }
+@media (prefers-reduced-motion: reduce) { .adm-panel, .adm-dialog[open] { animation: none; } }
+
+/* ---- Phones and tablets ---------------------------------------------------------------------------- */
+
+/* A panel that slides up from the bottom. */
+.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 100%; max-height: min(88dvh, 780px); padding: 0; border: 0; border-radius: 30px 30px 0 0; background: #fff; color: var(--color-ink); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; animation: sheet-in .28s cubic-bezier(.16, 1, .3, 1); }
+.sheet::backdrop { background: rgba(16, 25, 63, .42); animation: fade-in .2s ease-out; }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+.sheet-head { padding: 10px 20px 6px; touch-action: none; }
+.sheet-grip { display: block; width: 42px; height: 5px; margin: 0 auto 6px; border-radius: 9px; background: var(--color-line-strong); }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px calc(24px + env(safe-area-inset-bottom)); scrollbar-width: none; }
+.sheet-foot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin: 16px -20px calc(-24px - env(safe-area-inset-bottom)); padding: 12px 20px calc(18px + env(safe-area-inset-bottom)); background: #fff; }
+@media (min-width: 768px) { .sheet { max-width: 560px; bottom: 20px; border-radius: 30px; } }
+.sheet-link { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; cursor: pointer; }
+.sheet-link > svg { width: 19px; height: 19px; color: var(--crm-text, var(--color-home-link)); }
+.pick { min-height: 44px; padding: 0 17px; border-radius: 99px; background: var(--color-paper); font-size: 15.5px; cursor: pointer; }
+.pick.is-on { background: var(--crm, var(--color-home)); color: var(--crm-ink, #fff); font-weight: 500; }
+.app-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 52px; padding: 0 18px; border-radius: 18px; background: var(--crm, var(--color-home)); color: var(--crm-ink, #fff); font-size: 16.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.app-btn.is-soft { background: var(--color-paper); color: var(--color-ink); }
+
+.phone-filters:not([open]) { display: none; }
+@media (min-width: 768px) { .phone-filters, .phone-filters:not([open]) { display: contents; } }
+@media (max-width: 767.98px) {
+  .phone-filters[open] { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 88dvh; overflow-y: auto; display: grid; gap: 12px; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 30px 30px 0 0; animation: sheet-in .28s cubic-bezier(.16, 1, .3, 1); }
+  .phone-filters::backdrop { background: rgba(16, 25, 63, .42); }
+  .phone-filters > :is(select, details) { width: 100%; max-width: none; }
+  .phone-filters > select, .phone-filters summary { width: 100%; height: 50px; border-color: var(--color-line-strong); border-radius: 15px; justify-content: space-between; }
+  .phone-filters details > div { position: static; width: 100%; box-shadow: none; margin-top: 8px; }
+}
+
+/* The menu at the bottom of the screen, the + button above it, and the bar that takes its place while filling in a form. */
+.tabbar { position: fixed; z-index: 35; inset: auto 0 0 0; display: flex; padding: 8px 6px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-line); }
+.tabbar-item { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 2px; font-size: 12.5px; line-height: 1.3; color: var(--color-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tabbar-icon { position: relative; display: grid; place-items: center; width: 60px; max-width: 100%; height: 32px; border-radius: 99px; transition: background .15s; }
+.tabbar-icon > svg { width: 22px; height: 22px; }
+.tabbar-item.is-on { color: var(--color-ink); font-weight: 500; }
+.tabbar-item.is-on .tabbar-icon { background: var(--color-brand-soft); color: var(--crm-text, var(--color-home)); }
+.fab { position: fixed; z-index: 30; right: 18px; bottom: calc(98px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 60px; height: 60px; border-radius: 21px; background: var(--crm, var(--color-home)); color: var(--crm-ink, #fff); box-shadow: 0 16px 30px -12px rgba(16, 25, 63, .6); }
+.fab > svg { width: 27px; height: 27px; }
+@media (min-width: 768px) { .tabbar, .fab { display: none; } }
+
+.list-row { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 11px 0; border-top: 1px solid var(--color-line); cursor: pointer; }
+.list-row:first-of-type { border-top: 0; }
+.list-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--color-brand-soft); color: var(--crm-text, var(--color-home-link)); }
+.list-icon > svg { width: 21px; height: 21px; }
+/* Touch screens scroll with a finger: no bars, as in any app. */
+@media (pointer: coarse) and (max-width: 1279.98px) { * { scrollbar-width: none; } ::-webkit-scrollbar { display: none; } }
+/* Small icons keep their size but get a finger-sized area to tap. */
+@media (max-width: 767.98px), (max-width: 1279.98px) and (pointer: coarse) {
+  .hit { position: relative; }
+  .day :is(a, button, select).h-9 { height: 42px; }
+  .hit::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+}
+/* A stage as a tag in its own colour, dark enough to read on its light tint. */
+.stage-tag { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 99px; padding: 3px 12px; font-size: 14px; background: color-mix(in srgb, var(--tone) 14%, #fff); color: color-mix(in srgb, var(--tone) 58%, #0b0d12); }
+
+@media (max-width: 767.98px) {
+  /* Bars fixed to the screen can't sit inside something that moves, so pages only fade in here. */
+  .pane-in, .page-in { animation-name: fade-in; animation-duration: .2s; }
+  /* Below 16px a phone zooms in when a box is tapped. */
+  .day :is(input, select, textarea), .adm :is(input, select, textarea) { font-size: 16px !important; }
+  .day .field, .adm .field { height: 50px; }
+  .day textarea.field, .adm textarea.field { height: auto; }
+  .day form .h-8:is(button), .adm form .h-8:is(button) { height: 44px; padding-inline: 18px; font-size: 15px; }
+  /* Tables as cards: each row stacks, with the column's name beside each value (data-l). */
+  .phone-cards, .phone-cards :is(tbody, tfoot, tr, td) { display: block; min-width: 0 !important; }
+  .phone-cards :is(thead, colgroup) { display: none; }
+  .phone-cards tr { padding: 13px 20px; }
+  .phone-cards td { display: flex; justify-content: space-between; gap: 18px; padding: 4px 0 !important; text-align: right; white-space: normal !important; max-width: none !important; }
+  .phone-cards td::before { content: attr(data-l); flex: none; color: var(--color-muted); font-weight: 400; }
+  .phone-cards td:not([data-l]) { text-align: left; } .phone-cards td:not([data-l])::before { content: none; }
+  /* Forms: boxes and buttons take the full width; two short ones share a line. */
+  .phone-form.flex > * { flex: 1 1 130px; width: auto !important; max-width: none; }
+  .phone-form.flex > :is(input, textarea, div:has(input:not([type="hidden"]))), .phone-form.flex > label { flex-basis: 100%; width: 100% !important; }
+  .phone-form > div:last-child > button[type="submit"] { width: 100%; height: 50px; border-radius: 17px; font-size: 16px; }
+  .phone-save > button { flex: 1; height: 50px; border-radius: 17px; font-size: 16px; }
+  /* A setting with a checkbox: the text on the left, a switch on the right. */
+  .set-row:has(> div:last-child > input[type="checkbox"]) { flex-wrap: nowrap; }
+  .set-row input[type="checkbox"], .switch { appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 2px 0 0; border-radius: 99px; background: #c3cbe2; transition: background .15s; }
+  .set-row input[type="checkbox"]::after, .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgba(16, 25, 63, .3); transition: transform .15s; }
+  .set-row input[type="checkbox"]:checked, .switch:checked { background: var(--color-home); }
+  .set-row input[type="checkbox"]:checked::after, .switch:checked::after { transform: translateX(20px); }
+  .set-row input[type="checkbox"]:disabled { opacity: .55; }
+  /* A form that fills the screen: its own title on top, Save always in reach, no menu below. */
+  .day:has([data-focus]) .tabbar, .day:has([data-focus], [data-picking]) .fab { display: none; }
+  .phone-page { background: transparent; border: 0; padding: 0; margin: 0; }
+  .phone-page form, .phone-page > div:not(.phone-head) { border-radius: 24px; background: #fff; padding: 18px 16px; }
+  .phone-page > div:not(.phone-head) form { padding: 0; }
+  .phone-page > div:not(.phone-head) form button[type="submit"] { width: 100%; height: 52px; border-radius: 18px; font-size: 16.5px; }
+  .phone-head { margin-bottom: 14px; }
+  .phone-head h2 { font-size: 24px; letter-spacing: -.035em; }
+  .phone-head a { background: #fff; width: 46px; height: 46px; margin: 0; }
+  .phone-bar { position: fixed; z-index: 36; inset: auto 0 0 0; display: flex; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-line); }
+  [data-focus] .phone-save { position: fixed; z-index: 36; inset: auto 0 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-line); }
+  [data-focus] .phone-save > button { flex: 1; height: 52px !important; border-radius: 18px; font-size: 16.5px; }
+}
+@media (min-width: 768px) and (max-width: 1279.98px) and (pointer: coarse) {
+  .pane-in, .page-in { animation-name: fade-in; animation-duration: .2s; }
+  .day :is(input, select, textarea), .adm :is(input, select, textarea) { font-size: 16px !important; }
+}
+
 /* One page width for the whole dashboard, so banners, headers and content line up. */
-.page-w { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: 1rem; }
-@media (min-width: 640px) { .page-w { padding-inline: 2rem; } }
+.page-w { width: 100%; max-width: 1640px; margin-inline: auto; padding-inline: 1rem; }
+@media (min-width: 640px) { .page-w { padding-inline: 1.5rem; } } /* Same edge as the top bar. */
+
+@media (min-width: 1280px) { .day .page-w { padding-inline: 2rem; } }
 
 /* Page and tab transitions (mounted by template.tsx files, which re-render on every navigation). */
 @keyframes page-in { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }

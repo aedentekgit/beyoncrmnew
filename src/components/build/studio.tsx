@@ -146,7 +146,7 @@ export function Studio({ crmId, billing, setup, onExit }: { crmId: string; billi
         )}
       </main>
 
-      <section className={clsx("flex-1 min-w-0 flex flex-col bg-[#f7f7f5]", view === "preview" ? "max-lg:flex" : "max-lg:hidden")}>
+      <section className={clsx("flex-1 min-w-0 flex flex-col bg-[#eaf0ff]", view === "preview" ? "max-lg:flex" : "max-lg:hidden")}>
         <AppPreview app={sel} frameKey={frameKey} reload={() => setFrameKey((k) => k + 1)} busy={busy} onPublish={publishApp} />
         {error && !creating && (
           <p role="alert" className="mx-4 mb-3 -mt-1 text-[13px] text-coral">{error.text}</p>
@@ -179,14 +179,14 @@ function Locked({ billing, planName, onExit }: { billing: string; planName: stri
                 <li key={x} className="flex items-center gap-2"><Check className="size-4 text-mint" /> {x}</li>
               ))}
             </ul>
-            <Link href={`${billing}?need=studio`} className="mt-5 h-9 px-4 rounded-full bg-brand text-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-brand-ink">
+            <Link href={`${billing}?need=studio`} className="mt-5 h-9 px-4 rounded-full bg-home text-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-home-hover">
               <Zap className="size-3.5" /> See Pro and Business
             </Link>
             <p className="mt-3 text-[12px] text-faint">You&rsquo;re on {planName}.</p>
           </div>
         </div>
       </main>
-      <section className="max-lg:hidden flex-1 min-w-0 grid place-items-center bg-[#f7f7f5] p-8">
+      <section className="max-lg:hidden flex-1 min-w-0 grid place-items-center bg-[#eaf0ff] p-8">
         <div className="text-center max-w-xs">
           <span className="mx-auto size-14 rounded-2xl bg-white border border-line grid place-items-center text-faint"><AppWindow className="size-6" /></span>
           <p className="mt-3 text-[13.5px] text-muted">Your app&rsquo;s live preview shows here.</p>
@@ -213,7 +213,7 @@ function NewApp({ busy, error, billing, full, limit, planName, onCancel, onCreat
         <Bot tone="upgrade">
           This CRM has all {limit} apps the {planName} plan includes.{planName !== "Business" && " Business includes 10."}
           {planName !== "Business" && (
-            <Link href={`${billing}?need=studio`} className="mt-2.5 h-8 px-3 rounded-lg bg-brand text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 hover:bg-brand-ink"><Zap className="size-3.5" /> See plans</Link>
+            <Link href={`${billing}?need=studio`} className="mt-2.5 h-8 px-3 rounded-lg bg-home text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 hover:bg-home-hover"><Zap className="size-3.5" /> See plans</Link>
           )}
         </Bot>
       ) : (
@@ -316,8 +316,8 @@ export function AppPreview({ app, frameKey, reload, busy, onPublish, hidePublish
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted font-mono">{url ? url.replace(/^https?:\/\//, "") : app ? "Preview not ready yet" : "No app selected"}</span>
         {url && (
           <>
-            <button type="button" onClick={reload} aria-label="Reload preview" className="size-8 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-black/[.04] cursor-pointer"><RefreshCw className="size-3.5" /></button>
-            <a href={url} target="_blank" rel="noreferrer" aria-label="Open preview in a new tab" className="size-8 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-black/[.04]"><ExternalLink className="size-3.5" /></a>
+            <button type="button" onClick={reload} aria-label="Reload preview" className="size-8 max-lg:size-10 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-black/[.04] cursor-pointer"><RefreshCw className="size-3.5" /></button>
+            <a href={url} target="_blank" rel="noreferrer" aria-label="Open preview in a new tab" className="size-8 max-lg:size-10 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-black/[.04]"><ExternalLink className="size-3.5" /></a>
           </>
         )}
         {app?.liveUrl && (

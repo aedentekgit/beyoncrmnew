@@ -20,6 +20,7 @@ import { awaitingConfirmation, emailConfirmed, hasSubscription, memberMatches } 
 import { checkDomain, createCrm, createProblem, listRecords, newDomainToken, normaliseHost, PLATFORM_DOMAIN, sanitizeSchema, serverRegion, updateCrm } from "@/lib/crm";
 import { isCurrency, isDateFormat, isTimeZone } from "@/lib/format";
 import { plan } from "@/lib/plans";
+import { count } from "@/lib/plans-core";
 import { template } from "@/lib/templates";
 import { stripeCancel, stripeChangePlan, stripeCheckout, stripeKeep, StripeError, stripePortal } from "@/lib/integrations";
 import { deleteAppsOf } from "@/lib/totalum";
@@ -49,8 +50,9 @@ export async function saveSchema(crmId: string, schema: CrmSchema, meta: { name:
   const parsed = SchemaZ.safeParse(schema);
   if (!parsed.success) return { error: `Can't save: ${parsed.error.issues[0].path.join(".")} ${parsed.error.issues[0].message}` };
   const clean = sanitizeSchema(parsed.data as CrmSchema);
+  // A CRM that already has more (its plan or the plan's limits changed) can still be edited, just not grown.
   const limit = plan(crm.plan).limits.modules;
-  if (parsed.data.modules.length > limit) return { error: `The ${plan(crm.plan).name} plan includes ${limit} modules. Module ${limit + 1} needs a paid plan.` };
+  if (parsed.data.modules.length > Math.max(limit, crm.schema.modules.length)) return { error: `The ${plan(crm.plan).name} plan includes ${count(limit, "module")}. Upgrade to a bigger plan to add more.` };
   const keys = parsed.data.modules.map((m) => m.key);
   if (new Set(keys).size !== keys.length) return { error: "Two modules share the same key. Rename one." };
   for (const m of clean.modules) {
@@ -87,7 +89,7 @@ export async function publish(crmId: string): Promise<ActionState> {
   if (!plan(crm.plan).canPublish) return { error: PUBLISH_NEEDS_PLAN, link: `/app/crm/${crmId}/billing?need=publish` };
   if (crm.kind === "custom") return { error: "This is a Custom CRM. Publish it from its builder.", link: `/build/${crmId}` };
   const limit = plan(crm.plan).limits.modules;
-  if (crm.schema.modules.length > limit) return { error: `${plan(crm.plan).name} allows ${limit} modules. Remove some in the builder or upgrade.` };
+  if (crm.schema.modules.length > Math.max(limit, crm.published?.modules.length ?? 0)) return { error: `${plan(crm.plan).name} allows ${limit} modules. Remove some in the builder or upgrade.` };
   const version = (crm.versions.at(-1)?.version ?? 0) + 1;
   const schema = sanitizeSchema(crm.schema);
   await updateCrm(crmId, (c) => {

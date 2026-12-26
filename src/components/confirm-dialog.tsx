@@ -110,7 +110,7 @@ export function ConfirmHost() {
           </button>
           <button ref={confirmBtn} type="button" onClick={() => close(true)}
             className={clsx("h-10 px-5 rounded-full text-white text-sm font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2",
-              danger ? "bg-coral hover:brightness-95 focus-visible:outline-coral" : "bg-brand hover:bg-brand-ink focus-visible:outline-brand")}>
+              danger ? "bg-coral hover:brightness-95 focus-visible:outline-coral" : "bg-home hover:bg-home-hover focus-visible:outline-brand")}>
             {req.confirmLabel ?? "Confirm"}
           </button>
         </div>

@@ -32,25 +32,25 @@ export function PublicForm({ action, fields, submitLabel, color, consent }: {
               : f.type === "multiselect" ? (
                 <div className="flex flex-wrap gap-2" role="group" aria-label={f.label}>
                   {f.options?.map((o) => (
-                    <label key={o} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line bg-white text-sm cursor-pointer">
+                    <label key={o} className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border border-line-strong bg-white text-[14.5px] cursor-pointer">
                       <input type="checkbox" name={f.key} value={o} className="size-4" style={{ accentColor: color }} /> {o}
                     </label>
                   ))}
                 </div>
               ) : f.type === "checkbox" ? (
-                <label className="inline-flex items-center gap-2 text-sm text-ink-2"><input type="checkbox" name={f.key} className="size-4" style={{ accentColor: color }} /> {f.label}</label>
+                <label className="inline-flex items-center gap-2 text-[15px] text-ink-2"><input type="checkbox" name={f.key} className="size-4" style={{ accentColor: color }} /> {f.label}</label>
               ) : <input {...common} type={{ email: "email", phone: "tel", number: "number", currency: "number", date: "date", url: "url" }[f.type] ?? "text"} step={f.type === "currency" ? "0.01" : undefined} />}
-            {err && <p className="text-[12.5px] text-coral mt-1">{err}</p>}
+            {err && <p className="text-[14px] text-coral mt-1">{err}</p>}
           </div>
         );
       })}
       {consent && (
-        <label className="flex items-start gap-2 text-[13px] text-muted">
+        <label className="flex items-start gap-2.5 text-[14.5px] leading-snug text-muted">
           <input type="checkbox" name="$consent" className="size-4 mt-0.5" style={{ accentColor: color }} /> {consent}
         </label>
       )}
       {state?.error && <p role="alert" className="text-sm text-coral">{state.error}</p>}
-      <button type="submit" disabled={pending} className="w-full h-11 rounded-xl text-white font-medium inline-flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer" style={{ background: color }}>
+      <button type="submit" disabled={pending} className="w-full h-12 rounded-full text-[var(--crm-ink)] text-[15.5px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer" style={{ background: color }}>
         {pending && <Loader2 className="size-4 animate-spin" />} {submitLabel}
       </button>
     </form>

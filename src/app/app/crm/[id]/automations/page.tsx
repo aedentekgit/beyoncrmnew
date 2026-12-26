@@ -39,7 +39,7 @@ export default async function Automations({ params }: { params: Promise<{ id: st
         <section className="card">
           <div className="px-6 py-4 border-b border-line flex items-center gap-2">
             <h2 className="font-semibold">Rules</h2>
-            <span className="text-sm text-muted">{rules.length} of {MAX_RULES}</span>
+            <span className="text-[14.5px] text-muted">{rules.length} of {MAX_RULES}</span>
           </div>
           {rules.length === 0 ? (
             <div className="p-6"><Empty icon={<Workflow className="size-5" />} title="No automations yet" body="Add a rule below to create tasks, notify teammates or update fields when records change." /></div>
@@ -56,10 +56,10 @@ export default async function Automations({ params }: { params: Promise<{ id: st
                         <Badge tone={r.enabled ? "mint" : "neutral"}>{r.enabled ? "On" : "Paused"}</Badge>
                         <Badge tone="neutral">{mod?.name ?? r.module}</Badge>
                       </div>
-                      <p className="text-sm text-ink-2 mt-1 flex flex-wrap items-center gap-1.5">
+                      <p className="text-[14.5px] text-ink-2 mt-1 flex flex-wrap items-center gap-1.5">
                         <span className="text-muted">When</span> {d.when} <ArrowRight className="size-3.5 text-faint" /> {d.then}
                       </p>
-                      <p className="text-[12.5px] text-faint mt-1">{r.runs ? `Ran ${r.runs} ${r.runs === 1 ? "time" : "times"}, last ${ago(r.lastRunAt!)}` : "Hasn't run yet"}</p>
+                      <p className="text-[13.5px] text-faint mt-1">{r.runs ? `Ran ${r.runs} ${r.runs === 1 ? "time" : "times"}, last ${ago(r.lastRunAt!)}` : "Hasn't run yet"}</p>
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <form action={toggleAutomation.bind(null, crm.id, r.id)}><Submit variant="ghost">{r.enabled ? <><Pause className="size-3.5" /> Pause</> : <><Play className="size-3.5" /> Turn on</>}</Submit></form>
@@ -75,7 +75,7 @@ export default async function Automations({ params }: { params: Promise<{ id: st
         {rules.length < MAX_RULES && modules.length > 0 && (
           <section className="card p-6">
             <h2 className="font-semibold">New automation</h2>
-            <p className="text-sm text-muted mt-1 mb-5">Runs when your team adds or edits records in the live CRM.</p>
+            <p className="text-[14.5px] text-muted mt-1 mb-5">Runs when your team adds or edits records in the live CRM.</p>
             <ActionForm action={createAutomation} hidden={{ crmId: crm.id }} submit="Add automation">
               <AutomationFields modules={modules} team={teamEmails(crm)} delays={DELAYS} />
             </ActionForm>
@@ -83,7 +83,7 @@ export default async function Automations({ params }: { params: Promise<{ id: st
         )}
       </div>
 
-      <aside className="card p-5 text-sm text-ink-2 space-y-3">
+      <aside className="card p-5 text-[14.5px] text-ink-2 space-y-3">
         <div className="font-semibold text-ink flex items-center gap-2"><Workflow className="size-4 text-brand" /> How it works</div>
         <p>Each rule watches one module. When a record is created, or a field you pick changes, the rule runs once.</p>
         <p>Stage moves on the board count as field changes, so “Stage changes to Won” works from the kanban too.</p>

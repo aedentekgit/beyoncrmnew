@@ -1,3 +1,4 @@
+import "@/components/admin-font";
 import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { getUser } from "@/lib/auth";
@@ -23,24 +24,24 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ t
   const right = !!user && !!invite && user.email.toLowerCase() === invite.email.toLowerCase();
 
   return (
-    <main id="main" className="min-h-screen grid place-items-center bg-paper px-4">
-      <div className="card p-8 w-full max-w-md">
+    <main id="main" className="day grid place-items-center px-4 py-10">
+      <div className="rounded-[30px] bg-white p-8 sm:p-10 w-full max-w-[480px]">
         {!valid ? (
           <>
             <UserPlus className="size-8 text-ink-2" />
-            <h1 className="mt-4 text-xl font-semibold">This invite link doesn&rsquo;t work any more</h1>
-            <p className="text-muted mt-2 text-sm">Invite links last 14 days and work once. If you already joined, just sign in. Otherwise ask whoever invited you to send a new one.</p>
+            <h1 className="mt-5 text-[26px] leading-tight tracking-[-0.03em]">This invite link doesn&rsquo;t work any more</h1>
+            <p className="text-muted mt-2 text-[15.5px] leading-relaxed">Invite links last 14 days and work once. If you already joined, just sign in. Otherwise ask whoever invited you to send a new one.</p>
             <Link href="/app" className={buttonClass("secondary", "md", "mt-6")}>Go to BeyonCRM</Link>
           </>
         ) : (
           <>
-            <CrmMark name={crm.name} color={crm.color} className="size-11 rounded-xl text-[18px]" />
-            <h1 className="mt-4 text-xl font-semibold">Join {crm.name}</h1>
-            <p className="text-muted mt-2 text-sm">You&rsquo;re invited as {invite!.role === "viewer" ? "a viewer" : `an ${invite!.role}`} with <b className="font-medium text-ink-2 break-all">{invite!.email}</b>.</p>
+            <CrmMark name={crm.name} color={crm.color} className="size-14 rounded-[18px] text-[23px]" />
+            <h1 className="mt-5 text-[26px] leading-tight tracking-[-0.03em]">Join {crm.name}</h1>
+            <p className="text-muted mt-2 text-[15.5px] leading-relaxed">You&rsquo;re invited as {invite!.role === "viewer" ? "a viewer" : `an ${invite!.role}`} with <b className="font-medium text-ink-2 break-all">{invite!.email}</b>.</p>
             {right ? (
               <ActionForm action={acceptInvite} hidden={{ token }} submit={`Open ${crm.name}`} className="mt-6" />
             ) : user ? (
-              <p className="mt-6 text-sm text-ink-2">You&rsquo;re signed in as <b className="font-medium break-all">{user.email}</b>. Sign out, then open this link again with the invited email.</p>
+              <p className="mt-6 text-[15px] text-ink-2">You&rsquo;re signed in as <b className="font-medium break-all">{user.email}</b>. Sign out, then open this link again with the invited email.</p>
             ) : (
               <div className="mt-6 flex flex-wrap gap-2">
                 <Link href={`/signup?next=${encodeURIComponent(next)}`} className={buttonClass("primary", "md")}>Create your account</Link>

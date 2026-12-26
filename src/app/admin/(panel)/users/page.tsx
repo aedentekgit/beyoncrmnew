@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { Ban, Fingerprint, LogOut, RotateCcw, Trash2, UserPlus } from "lucide-react";
-import { adminLocale, requireAdmin } from "@/lib/admin";
+import clsx from "clsx";
+import { Plus } from "lucide-react";
+import { adminLocale, adminTime, requireAdmin } from "@/lib/admin";
 import { read } from "@/lib/db";
-import { formatDate } from "@/lib/format";
-import { ActionForm, IconSubmit } from "@/components/form";
-import { AdminHeader, Chip, iconBtn, inDateRange, paginate, Pagination, StatusTabs } from "@/components/admin-ui";
+import { ActionForm } from "@/components/form";
+import { hrefWith, inDateRange, Letter, NoRows, PageTitle, paginate, Pagination, SplitView, StatusTabs } from "@/components/admin-ui";
 import { AdminFilters } from "@/components/admin-filters";
+import { UserChips, UserDetail, UserMenu } from "@/components/admin-user-detail";
 import { ago } from "@/components/crm-card";
-import { createUserAccount, deleteUserAccount, resetUserMfa, signOutUser, suspendUserNow, unsuspendUser } from "@/app/admin/actions";
+import { createUserAccount } from "@/app/admin/actions";
 
 export const metadata = { title: "Users" };
 
-type SP = { q?: string; status?: string; security?: string; email?: string; crms?: string; from?: string; to?: string; sort?: string; page?: string; size?: string };
-
+type SP = { q?: string; status?: string; security?: string; email?: string; crms?: string; from?: string; to?: string; sort?: string; page?: string; size?: string; view?: string };
 
 export default async function Users({ searchParams }: { searchParams: Promise<SP> }) {
   await requireAdmin("/admin/users");
@@ -53,17 +53,25 @@ export default async function Users({ searchParams }: { searchParams: Promise<SP
   users = [...users].sort(sorters[sp.sort ?? "newest"] ?? sorters.newest);
   const { rows, page, pages, size, total } = paginate(users, sp);
 
+  const viewed = sp.view ? db.users.find((u) => u.id === sp.view) : undefined;
+  const listHref = hrefWith("/admin/users", { ...sp }, { view: undefined });
+  const split = !!viewed;
+
   return (
     <>
-      <AdminHeader eyebrow="People" title="Users" description={`Every account on BeyonCRM. ${db.users.length.toLocaleString()} in total.`} />
-      <details className="mb-4 rounded-2xl bg-white border border-[#e3e7ef] px-5 py-4 group">
-        <summary className="cursor-pointer text-[14px] font-medium text-[#0f1730] flex items-center gap-2 list-none"><UserPlus className="size-4 text-[#3355ff]" /> Create an account for a customer</summary>
-        <ActionForm action={createUserAccount} submit="Create account" inline className="mt-4">
-          <div><label className="label" htmlFor="new-name">Name</label><input id="new-name" name="name" required minLength={2} maxLength={80} autoComplete="off" className="field !w-56" /></div>
-          <div><label className="label" htmlFor="new-email">Email</label><input id="new-email" name="email" type="email" required autoComplete="off" className="field !w-72" /></div>
-        </ActionForm>
-        <p className="mt-3 text-[12.5px] text-[#5b647a]">They get a link to choose their own password.</p>
-      </details>
+      <PageTitle title="Users" sub="Everyone with a BeyonCRM account. Pick one to see their CRMs and settings beside the list."
+        action={
+          <details className="relative max-sm:w-full">
+            <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer w-fit h-11 px-5 rounded-full bg-home text-white text-[14.5px] font-medium inline-flex items-center gap-2 hover:bg-home-hover"><Plus className="size-[18px]" /> New account</summary>
+            <div className="sm:absolute z-30 right-0 max-sm:mt-3 sm:top-[52px] w-full sm:w-[380px] rounded-[24px] bg-white border border-[#dbe4ff] p-5 shadow-[0_24px_48px_-20px_rgba(16,25,63,.35)]">
+              <ActionForm action={createUserAccount} submit="Create account">
+                <div><label className="label" htmlFor="new-name">Customer&rsquo;s name</label><input id="new-name" name="name" required minLength={2} maxLength={80} autoComplete="off" className="field" /></div>
+                <div><label className="label" htmlFor="new-email">Email</label><input id="new-email" name="email" type="email" required autoComplete="off" className="field" /></div>
+              </ActionForm>
+              <p className="mt-3 text-[13.5px] text-[#55608a]">They get a link to choose their own password.</p>
+            </div>
+          </details>
+        } />
       <AdminFilters path="/admin/users" values={sp} keep={["status"]} search="Search name or email"
         fields={[
           { kind: "select", name: "security", label: "Two-factor", options: [{ value: "", label: "Any" }, { value: "on", label: "On" }, { value: "off", label: "Off" }] },
@@ -73,109 +81,52 @@ export default async function Users({ searchParams }: { searchParams: Promise<SP
         ]}
         sort={[{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }, { value: "name", label: "Name A–Z" }, { value: "active", label: "Recently active" }, { value: "crms", label: "Most CRMs" }]} />
 
-      <div className="@container rounded-2xl bg-white border border-[#e3e7ef] shadow-[0_1px_2px_rgba(15,23,48,.04)] overflow-hidden">
-        <StatusTabs path="/admin/users" params={{ ...sp }} name="status" current={tab} tabs={tabs} />
-        {rows.length === 0 ? <p className="px-5 py-16 text-center text-[14px] text-[#5b647a]">No accounts match. Clear the filters or try another search.</p> : (
-          <table className="w-full text-[14px] table-fixed @max-4xl:block">
-            <colgroup className="@max-4xl:hidden">
-              <col /><col className="w-[120px]" /><col className="w-[130px]" /><col className="w-[72px]" /><col className="w-[92px]" /><col className="w-[212px]" /><col className="w-[262px]" />
-            </colgroup>
-            <thead className="text-left text-[12.5px] text-[#5b647a] bg-[#f7f8fb] border-b border-[#eef1f6] @max-4xl:hidden">
-              <tr>
-                <th className="pl-5 pr-3 py-3 font-medium">Person</th>
-                <th className="px-3 py-3 font-medium">Signed up</th>
-                <th className="px-3 py-3 font-medium">Last active</th>
-                <th className="px-3 py-3 font-medium text-right">CRMs</th>
-                <th className="px-3 py-3 font-medium text-right">Sessions</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="pl-3 pr-5 py-3 font-medium text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#eef1f6] @max-4xl:block">
-              {rows.map((u) => {
-                const owned = db.crms.filter((c) => c.ownerId === u.id);
-                const seen = lastSeen.get(u.id);
-                const sessions = sessionCount.get(u.id) ?? 0;
-                return (
-                  <tr key={u.id} className="hover:bg-[#fafbfd] @max-4xl:flex @max-4xl:flex-col @max-4xl:gap-3 @max-4xl:p-4">
-                    <td className="@4xl:pl-5 @4xl:pr-3 @4xl:py-3.5">
-                      <Link href={`/admin/users/${u.id}`} title={u.email} className="flex items-center gap-3 group">
-                        <span className="size-10 rounded-full bg-[#e8ecff] text-[#2a3fb8] grid place-items-center text-[15px] font-semibold shrink-0">{u.name.slice(0, 1).toUpperCase()}</span>
-                        <span className="min-w-0">
-                          <span className="block font-medium text-[#0f1730] group-hover:underline truncate">{u.name}</span>
-                          <span className="block text-[12.5px] text-[#667085] truncate">{u.email}</span>
-                          <span className="@4xl:hidden block text-[12.5px] text-[#667085]">{owned.length} CRM{owned.length === 1 ? "" : "s"} · active {seen ? ago(seen) : "never"}</span>
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="px-3 py-3.5 text-[#3b455e] whitespace-nowrap tabular-nums @max-4xl:hidden">{formatDate(u.createdAt, loc)}</td>
-                    <td className="px-3 py-3.5 text-[#3b455e] whitespace-nowrap @max-4xl:hidden">{seen ? ago(seen) : <span className="text-[#687085]">Never</span>}</td>
-                    <td className="px-3 py-3.5 text-right tabular-nums text-[#1f2a44] @max-4xl:hidden">{owned.length}</td>
-                    <td className="px-3 py-3.5 text-right tabular-nums text-[#1f2a44] @max-4xl:hidden">{sessions}</td>
-                    <td className="@4xl:px-3 @4xl:py-3.5">
-                      <span className="flex flex-wrap gap-1">
-                        {u.suspended ? <Chip tone="red">Suspended</Chip> : <Chip tone="green">Active</Chip>}
-                        {u.mfaEnabled && <Chip tone="blue">2FA</Chip>}
-                        {u.emailVerified === false && <Chip tone="amber">Unconfirmed</Chip>}
-                      </span>
-                    </td>
-                    <td className="@4xl:pl-3 @4xl:pr-5 @4xl:py-3">
-                      <div className="flex items-center @4xl:justify-end gap-1">
-                        <Link href={`/admin/users/${u.id}`} aria-label={`Manage ${u.name}`} title="Details, password link and email" className="h-8 px-3 rounded-lg border border-[#d6dbe6] bg-white text-[13px] font-medium text-[#0f1730] hover:border-[#3355ff] hover:text-[#2a3fb8] inline-flex items-center focus-visible:outline-2 focus-visible:outline-[#3355ff]">Manage</Link>
-                        {u.suspended ? (
-                          <form action={unsuspendUser.bind(null, u.id)}>
-                            <IconSubmit label="Restore access" className={iconBtn}
-                              confirm={{ title: `Restore ${u.name}?`, body: "They can sign in again straight away.", confirmLabel: "Restore", tone: "default" }}>
-                              <RotateCcw className="size-4" />
-                            </IconSubmit>
-                          </form>
-                        ) : (
-                          <form action={suspendUserNow.bind(null, u.id)}>
-                            <IconSubmit label="Suspend (revoke access)" className={iconBtn}
-                              confirm={{ title: `Suspend ${u.name}?`, body: "They're signed out everywhere and can't sign in until you restore them. Their CRMs keep working for their team.", confirmLabel: "Suspend" }}>
-                              <Ban className="size-4" />
-                            </IconSubmit>
-                          </form>
-                        )}
-                        <form action={signOutUser.bind(null, u.id)}>
-                          <IconSubmit label={sessions ? `Sign out everywhere (${sessions} session${sessions === 1 ? "" : "s"})` : "Sign out everywhere"} className={iconBtn}
-                            confirm={{ title: `Sign ${u.name} out everywhere?`, body: sessions ? `Ends ${sessions} active session${sessions === 1 ? "" : "s"}. They can sign in again with their password.` : "They have no active sessions right now.", confirmLabel: "Sign out" }}>
-                            <LogOut className="size-4" />
-                          </IconSubmit>
-                        </form>
-                        {u.mfaEnabled ? (
-                          <form action={resetUserMfa.bind(null, u.id)}>
-                            <IconSubmit label="Reset two-factor" className={iconBtn}
-                              confirm={{ title: `Turn off ${u.name}'s two-factor?`, body: "Only after confirming who's asking, e.g. by a call. They sign in with just their password and set it up again. They get an email about it.", confirmLabel: "Turn it off" }}>
-                              <Fingerprint className="size-4" />
-                            </IconSubmit>
-                          </form>
-                        ) : (
-                          <button type="button" disabled className={iconBtn} title="Two-factor is already off" aria-label="Two-factor is already off"><Fingerprint className="size-4" /></button>
-                        )}
-                        <form action={deleteUserAccount.bind(null, u.id)}>
-                          <IconSubmit label="Delete account" className={`${iconBtn} hover:!bg-[#fdecea] hover:!text-[#c2362b]`}
-                            confirm={{
-                              title: `Delete ${u.email}?`,
-                              body: owned.length
-                                ? `This deletes their account and the ${owned.length} CRM${owned.length === 1 ? "" : "s"} they own (${owned.map((c) => c.name).join(", ")}), with every record, file and team. It can't be undone.`
-                                : "This deletes their account and removes them from every team. It can't be undone.",
-                              confirmLabel: "Delete account",
-                            }}>
-                            <Trash2 className="size-4" />
-                          </IconSubmit>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-        <Pagination path="/admin/users" params={{ ...sp, page: undefined }} page={page} pages={pages} size={size} total={total} noun="accounts" />
-      </div>
+      <SplitView label={viewed ? `Details of ${viewed.name}` : ""} closeHref={listHref} panelKey={viewed?.id} panel={viewed && <UserDetail user={viewed} />}>
+        <div className="@container rounded-[24px] bg-white overflow-hidden">
+          <StatusTabs path="/admin/users" params={{ ...sp }} name="status" current={tab} tabs={tabs} />
+          {rows.length === 0 ? <NoRows>No accounts match. Clear the filters or try another search.</NoRows> : (
+            <table className={clsx("w-full text-[14.5px] table-fixed", split ? "block" : "@max-4xl:block")}>
+              {!split && (
+                <>
+                  <colgroup className="@max-4xl:hidden"><col /><col className="w-[330px]" /><col className="w-[86px]" /><col className="w-[150px]" /><col className="w-[126px] @max-[1080px]:hidden" /><col className="w-[72px]" /></colgroup>
+                  <thead className="text-left text-[13.5px] text-[#55608a] border-b border-[#edf0fb] @max-4xl:hidden">
+                    <tr><th className="pl-6 pr-3 py-2.5 font-normal">Person</th><th className="px-3 py-2.5 font-normal">Status</th><th className="px-3 py-2.5 font-normal">CRMs</th><th className="px-3 py-2.5 font-normal">Last active</th><th className="px-3 py-2.5 font-normal @max-[1080px]:hidden">Signed up</th><th className="py-2.5"><span className="sr-only">Actions</span></th></tr>
+                  </thead>
+                </>
+              )}
+              <tbody className={split ? "block" : "@max-4xl:block"}>
+                {rows.map((u) => {
+                  const owned = ownedCount.get(u.id) ?? 0;
+                  const seen = lastSeen.get(u.id);
+                  const view = hrefWith("/admin/users", { ...sp }, { view: u.id });
+                  const on = viewed?.id === u.id;
+                  const name = (
+                    <Link href={view} scroll={false} aria-current={on ? "true" : undefined} className="flex items-center gap-3.5 after:absolute after:inset-0 after:content-['']">
+                      <Letter name={u.name} size={42} />
+                      <span className="min-w-0"><span className="block font-medium truncate">{u.name}</span><span className="block text-[13.5px] text-[#55608a] truncate" title={u.email}>{u.email}</span></span>
+                    </Link>
+                  );
+                  return (
+                    <tr key={u.id} className={clsx("relative border-t border-[#edf0fb] first:border-0", on ? "bg-[#eef2ff]" : "hover:bg-[#f7f9ff]", split ? "flex items-center gap-3 px-4 sm:px-5 py-3.5" : "@max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-3 @max-4xl:px-4 @max-4xl:py-4")}>
+                      <td className={split ? "w-0 grow" : "@4xl:pl-6 @4xl:pr-3 @4xl:py-3.5 @max-4xl:w-0 @max-4xl:grow"}>{name}</td>
+                      {split ? <td className="text-[13.5px] text-[#55608a] whitespace-nowrap">{u.suspended ? "Suspended" : `${owned} CRM${owned === 1 ? "" : "s"}`}</td> : (
+                        <>
+                          <td className="@4xl:px-3 @4xl:py-3.5 @max-4xl:order-3 @max-4xl:w-full"><UserChips user={u} /></td>
+                          <td className="px-3 py-3.5 tabular-nums @max-4xl:hidden">{owned}</td>
+                          <td className="px-3 py-3.5 whitespace-nowrap @max-4xl:hidden">{seen ? ago(seen) : <span className="text-[#55608a]">Never</span>}</td>
+                          <td className="px-3 py-3.5 whitespace-nowrap tabular-nums @max-[1080px]:hidden"><span className="block">{adminTime(u.createdAt).date}</span><span className="block text-[13.5px] text-[#55608a]">{adminTime(u.createdAt).time}</span></td>
+                          <td className="@4xl:pr-5 @4xl:py-3 @max-4xl:order-2"><div className="relative z-[1] flex justify-end"><UserMenu user={u} sessions={sessionCount.get(u.id) ?? 0} viewHref={view} /></div></td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          <Pagination path="/admin/users" params={{ ...sp }} page={page} pages={pages} size={size} total={total} noun="accounts" />
+        </div>
+      </SplitView>
     </>
   );
 }
-

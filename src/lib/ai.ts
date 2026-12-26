@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { CrmSchema } from "./types";
 import { config } from "./config";
+import { plan } from "./plans";
 import { f, guessTemplate, keyify, m } from "./templates";
 
 const FieldZ = z.object({
@@ -61,7 +62,7 @@ export async function generateSchema(prompt: string): Promise<Generated> {
   }
   const text = await ask(SYSTEM, prompt.slice(0, 4000), "low", "Try describing your business differently.");
   const out = OutZ.parse(parseJson(text));
-  return { name: out.name, schema: toSchema(out), source: "claude", dropped: out.modules.slice(MAX_MODULES).map((x) => x.name) };
+  return { name: out.name, schema: toSchema(out), source: "claude", dropped: out.modules.slice(plan("free").limits.modules).map((x) => x.name) };
 }
 
 // ---- Clarifying questions before the first build ------------------------------------
@@ -298,9 +299,6 @@ export async function editSchema(current: CrmSchema, instruction: string, maxMod
   return { schema: { modules }, summary: out.summary };
 }
 
-// New CRMs start on the Free plan, so a draft must fit its module limit to be saveable.
-const MAX_MODULES = 3;
-
 /** keyify, with a numbered fallback for names that have no Latin letters, made unique. */
 function uniqueKey(label: string, fallback: string, used: Set<string>) {
   const base = keyify(label);
@@ -311,7 +309,8 @@ function uniqueKey(label: string, fallback: string, used: Set<string>) {
 }
 
 function toSchema(out: z.infer<typeof OutZ>): CrmSchema {
-  const picked = out.modules.slice(0, MAX_MODULES);
+  // New CRMs start on the Free plan, so a draft must fit its module limit.
+  const picked = out.modules.slice(0, plan("free").limits.modules);
   const usedModules = new Set<string>();
   const keyOf = new Map(picked.map((mod, i) => [mod.name.toLowerCase(), uniqueKey(mod.name, `module${i + 1}`, usedModules)]));
   const modules = picked.map((mod) => {

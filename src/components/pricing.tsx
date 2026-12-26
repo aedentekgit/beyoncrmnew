@@ -1,43 +1,26 @@
+import Link from "next/link";
 import { Check } from "lucide-react";
 import clsx from "clsx";
-import { PLANS } from "@/lib/plans";
-import { LinkButton } from "./ui";
+import { allPlans } from "@/lib/plans";
 
-export function PricingGrid({ dark }: { dark?: boolean }) {
+/** The plans as Admin › Plans has them. */
+export function PricingGrid({ signedIn }: { signedIn: boolean }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {PLANS.map((p) => {
-        const featured = p.id === "pro";
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {allPlans().map((p) => {
+        const pick = p.id === "pro", soft = pick ? "text-[#d5dcf7]" : "text-muted";
         return (
-          <div
-            key={p.id}
-            className={clsx(
-              "relative rounded-2xl p-6 flex flex-col border",
-              featured ? "bg-ink text-white border-ink shadow-pop" : dark ? "bg-white/[.03] border-white/10 text-white" : "bg-white border-line",
-            )}
-          >
-            {featured && <span className="absolute -top-3 left-6 h-6 px-2.5 rounded-full bg-brand text-white text-[12px] font-medium grid place-items-center">Most teams pick this</span>}
-            <div className="text-[15px] font-semibold">{p.name}</div>
-            <div className={clsx("text-sm mt-1", featured || dark ? "text-white/60" : "text-muted")}>{p.tagline}</div>
-            <div className="mt-6 flex items-baseline gap-1.5">
-              <span className="text-[40px] font-semibold tracking-[-0.03em]">${p.priceUsd}</span>
-              <span className={clsx("text-sm", featured || dark ? "text-white/60" : "text-muted")}>/ month per CRM</span>
-            </div>
-            <div className={clsx("text-[12px] mt-1 font-mono", featured || dark ? "text-white/45" : "text-faint")}>
-              {p.priceInr ? `₹${p.priceInr.toLocaleString("en-IN")} in India` : "Free forever"}
-            </div>
-            <LinkButton href={`/signup?plan=${p.id}`} variant={featured ? "light" : dark ? "light" : "primary"} className="mt-6 w-full">
-              {p.id === "free" ? "Start building" : `Choose ${p.name}`}
-            </LinkButton>
-            <ul className="mt-6 space-y-2.5 text-[14px]">
-              {p.features.map((f) => (
-                <li key={f} className="flex gap-2.5">
-                  <Check className={clsx("size-4 mt-0.5 shrink-0", featured ? "text-[#8ea2ff]" : "text-brand")} />
-                  <span className={featured || dark ? "text-white/85" : "text-ink-2"}>{f}</span>
-                </li>
-              ))}
+          <section key={p.id} aria-label={`${p.name} plan`} className={clsx("rounded-[28px] p-7 flex flex-col", pick ? "bg-home text-white" : "bg-white")}>
+            <h3 className="text-[22px] tracking-[-0.025em]">{p.name}</h3>
+            <p className={clsx("mt-1 text-[15.5px] xl:min-h-12", soft)}>{p.tagline}</p>
+            <p className="mt-4 text-[42px] leading-[1.2] font-medium tracking-[-0.045em]">₹{p.priceInr.toLocaleString("en-IN")}</p>
+            <p className={clsx("text-[15px]", soft)}>{p.priceUsd ? `a month, or $${p.priceUsd.toLocaleString("en-US")} outside India` : "for as long as you like"}</p>
+            <Link href={signedIn ? (p.id === "free" ? "/build" : "/app/settings/billing") : "/signup"}
+              className={clsx("mt-6 h-[50px] rounded-full text-[16px] font-medium inline-flex items-center justify-center text-home", pick ? "bg-home-accent hover:bg-white" : "bg-[#e4e9ff] hover:bg-[#d3dbff]")}>{p.id === "free" ? "Start building" : `Choose ${p.name}`}</Link>
+            <ul className="mt-6 space-y-2.5 text-[16px]">
+              {p.features.map((f) => <li key={f} className="flex gap-2.5"><Check aria-hidden strokeWidth={2.4} className={clsx("mt-[3px] size-[18px] shrink-0", pick ? "text-home-accent" : "text-home-link")} /> {f}</li>)}
             </ul>
-          </div>
+          </section>
         );
       })}
     </div>

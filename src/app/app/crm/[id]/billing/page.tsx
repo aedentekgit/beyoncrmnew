@@ -5,7 +5,8 @@ import { requireCrmOwner, roleFor } from "@/lib/auth";
 import { hasSubscription } from "@/lib/saas-core";
 import { userLocale } from "@/lib/crm";
 import { formatDate } from "@/lib/format";
-import { PLANS } from "@/lib/plans";
+import { allPlans, plan } from "@/lib/plans";
+import { count } from "@/lib/plans-core";
 import { demoBilling, paymentProvider } from "@/lib/billing";
 import { Badge, Notice } from "@/components/ui";
 import { Submit } from "@/components/form";
@@ -22,15 +23,15 @@ export default async function Billing({ params, searchParams }: { params: Promis
   const b = crm.billing;
   const subscribed = hasSubscription(crm);
   const owner = roleFor(crm, user) === "owner";
-  const currentPrice = PLANS.find((x) => x.id === crm.plan)?.priceUsd ?? 0;
+  const currentPrice = allPlans().find((x) => x.id === crm.plan)?.priceUsd ?? 0;
   const loc = userLocale(user);
 
-  const onFree = !PLANS.find((x) => x.id === crm.plan)?.canPublish;
+  const onFree = !allPlans().find((x) => x.id === crm.plan)?.canPublish;
   return (
     <div className="space-y-6">
-      {need === "studio" && !PLANS.find((x) => x.id === crm.plan)?.codeStudio && (
+      {need === "studio" && !allPlans().find((x) => x.id === crm.plan)?.codeStudio && (
         <Notice tone="brand">
-          Code Studio is part of Pro (3 custom apps per CRM) and Business (10). Pick one below, then build your app from the builder.
+          Code Studio is part of Pro ({plan("pro").studioApps} custom apps per CRM) and Business ({plan("business").studioApps}). Pick one below, then build your app from the builder.
           {" "}<Link href={`/build/${crm.id}?pane=studio`} className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ArrowLeft className="size-3.5" /> Back to Code Studio</Link>
         </Notice>
       )}
@@ -38,16 +39,16 @@ export default async function Billing({ params, searchParams }: { params: Promis
         <Notice tone="brand">
           {need === "publish"
             ? "Publishing needs a paid plan. Your draft is saved; pick a plan below and then publish it from the builder."
-            : "The Free plan includes 3 modules. Pick a paid plan below to add more, starting with 10 modules on Starter."}
+            : `The Free plan includes ${count(plan("free").limits.modules, "module")}. Pick a paid plan below to add more, starting with ${plan("starter").limits.modules} on Starter.`}
           {" "}<Link href={`/build/${crm.id}`} className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ArrowLeft className="size-3.5" /> Back to the builder</Link>
         </Notice>
       )}
       {(status === "success" || status === "changed") && (
-        <p className="text-sm"><Link href={`/build/${crm.id}`} className="inline-flex items-center gap-1 font-medium text-brand hover:underline"><ArrowLeft className="size-3.5" /> Back to the builder to publish</Link></p>
+        <p className="text-[14.5px]"><Link href={`/build/${crm.id}`} className="inline-flex items-center gap-1 font-medium text-brand hover:underline"><ArrowLeft className="size-3.5" /> Back to the builder to publish</Link></p>
       )}
       {status === "success" && <Notice tone="mint">Payment received. Your plan switches as soon as {providerName} confirms it, usually within a few seconds. Refresh if it hasn&rsquo;t yet.</Notice>}
       {status === "changed" && <Notice tone="mint">Plan changed. The difference is charged or credited on your next invoice.</Notice>}
-      {status === "cancel_scheduled" && !b?.cancelsAt && <Notice tone="brand">Cancellation scheduled. You keep {PLANS.find((x) => x.id === crm.plan)?.name} until the end of the period you&rsquo;ve paid for, then the CRM moves to Free and goes offline for your team. Nothing is deleted.</Notice>}
+      {status === "cancel_scheduled" && !b?.cancelsAt && <Notice tone="brand">Cancellation scheduled. You keep {allPlans().find((x) => x.id === crm.plan)?.name} until the end of the period you&rsquo;ve paid for, then the CRM moves to Free and goes offline for your team. Nothing is deleted.</Notice>}
       {status === "error" && <Notice tone="coral">The plan wasn&rsquo;t changed: {reason || "the payment service didn't respond"}. Try again, or contact support if it keeps happening.</Notice>}
       {status === "kept" && <Notice tone="mint">Your cancellation is withdrawn. The plan renews as usual.</Notice>}
       {status === "given" && <Notice tone="mint">Plan changed. Nobody is charged for it.</Notice>}
@@ -62,7 +63,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
           <span className="size-10 rounded-xl bg-brand-soft text-brand grid place-items-center"><CreditCard className="size-5" /></span>
           <div className="flex-1 min-w-[220px]">
             <div className="font-medium">Subscription with {b.provider === "paddle" ? "Paddle" : "Stripe"}</div>
-            <div className="text-sm text-muted">Download invoices, change your card or cancel in their secure portal.</div>
+            <div className="text-[14.5px] text-muted">Download invoices, change your card or cancel in their secure portal.</div>
           </div>
           <form action={openBillingPortal.bind(null, crm.id)}>
             <Submit variant="secondary" size="md">Manage billing <ExternalLink className="size-3.5" /></Submit>
@@ -71,15 +72,15 @@ export default async function Billing({ params, searchParams }: { params: Promis
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {PLANS.map((p) => {
+        {allPlans().map((p) => {
           const current = p.id === crm.plan;
           const up = p.priceUsd > currentPrice;
           const label = up ? `Upgrade to ${p.name}` : p.id === "free" && subscribed ? "Cancel and move to Free" : `Switch to ${p.name}`;
           return (
             <div key={p.id} className={clsx("card p-5 flex flex-col", current && "ring-2 ring-ink")}>
               <div className="flex items-center justify-between"><span className="font-semibold">{p.name}</span>{current && <Badge tone="dark">Current</Badge>}</div>
-              <div className="mt-3 text-[30px] font-semibold tracking-tight">${p.priceUsd}<span className="text-sm text-muted font-normal"> /mo</span></div>
-              <ul className="mt-4 space-y-2 text-[13px] flex-1">
+              <div className="mt-3 text-[30px] font-semibold tracking-tight">${p.priceUsd.toLocaleString("en-US")}<span className="text-[14.5px] text-muted font-normal"> /mo</span></div>
+              <ul className="mt-4 space-y-2 text-[14px] flex-1">
                 {p.features.map((f) => <li key={f} className="flex gap-2"><Check className="size-4 text-brand shrink-0" />{f}</li>)}
               </ul>
               {!current && owner && (provider || demoBilling() || user.superAdmin || p.id === "free") && (
@@ -97,7 +98,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
           );
         })}
       </div>
-      {provider === "paddle" && !subscribed && <p className="text-[12.5px] text-muted">Payments are handled by Paddle, our reseller. Card details never reach BeyonCRM. Prices may include tax for your country.</p>}
+      {provider === "paddle" && !subscribed && <p className="text-[13.5px] text-muted">Payments are handled by Paddle, our reseller. Card details never reach BeyonCRM. Prices may include tax for your country.</p>}
     </div>
   );
 }

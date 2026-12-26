@@ -47,9 +47,6 @@ export function overLimits(use: Usage, limits: Usage): string[] {
   return out;
 }
 
-/** CRMs one account may keep on the Free plan. Paid CRMs aren't counted. */
-export const MAX_FREE_CRMS = 5;
-
 // ---- Payment events ------------------------------------------------------------------------
 
 export interface BillingEvent {

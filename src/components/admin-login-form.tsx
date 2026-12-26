@@ -1,12 +1,12 @@
 "use client";
 import { useActionState, useState } from "react";
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Smartphone } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, Smartphone } from "lucide-react";
 import type { AdminLoginState } from "@/app/admin/login/actions";
 
 const field =
-  "w-full h-12 rounded-xl border border-white/[.10] bg-white/[.05] pl-11 pr-3.5 text-[15px] text-white placeholder:text-white/30 transition-colors hover:border-white/20 focus:outline-none focus:border-[#5b77ff] focus:bg-white/[.07] focus:ring-4 focus:ring-[#3355ff]/25";
-const label = "block text-[13px] font-medium text-white/70 mb-1.5";
-const icon = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-[18px] text-white/35 peer-focus:text-[#8ea2ff]";
+  "w-full h-14 rounded-[18px] border border-[#cbd7fb] bg-white pl-12 pr-4 text-[16px] text-[#10193f] placeholder:text-[#5c6792] transition-colors hover:border-[#9db1f5] focus:outline-none focus:border-home-link focus:ring-4 focus:ring-home-link/15";
+const label = "block text-[14px] font-medium mb-2";
+const icon = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-5 text-[#5c6792] peer-focus:text-home-link";
 
 export function AdminLoginForm({ action, next, twoFactor }: { action: (s: AdminLoginState, fd: FormData) => Promise<AdminLoginState>; next?: string; twoFactor: boolean }) {
   const [state, run, pending] = useActionState(action, undefined);
@@ -35,11 +35,11 @@ export function AdminLoginForm({ action, next, twoFactor }: { action: (s: AdminL
             autoFocus={!!state?.email} onKeyUp={onKey} onKeyDown={onKey} className={`peer ${field} !pr-12`} />
           <Lock className={icon} />
           <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 size-9 rounded-lg grid place-items-center text-white/45 hover:text-white hover:bg-white/[.08] cursor-pointer">
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 size-10 rounded-full grid place-items-center text-[#5c6792] hover:text-[#10193f] hover:bg-[#eaf0ff] cursor-pointer">
             {show ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
           </button>
         </div>
-        {caps && <p className="mt-1.5 text-[12.5px] text-[#ffcf96]">Caps Lock is on.</p>}
+        {caps && <p className="mt-1.5 text-[13.5px] text-[#7a4b00]">Caps Lock is on.</p>}
       </div>
 
       {twoFactor && (
@@ -54,15 +54,15 @@ export function AdminLoginForm({ action, next, twoFactor }: { action: (s: AdminL
       )}
 
       {state?.error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-[#ff6b5b]/30 bg-[#ff6b5b]/[.09] px-3.5 py-3 text-[13.5px] text-[#ffb3a8]">
-          <AlertCircle className="size-4 shrink-0 mt-0.5 text-[#ff8a7a]" />
+        <div role="alert" className="flex items-start gap-2.5 rounded-[18px] bg-[#fde5e2] px-4 py-3 text-[14.5px] text-[#8c1d15]">
+          <AlertCircle className="size-4 shrink-0 mt-[3px]" />
           <span>{state.error}</span>
         </div>
       )}
 
       <button type="submit" disabled={pending}
-        className="group w-full h-12 mt-2 rounded-xl bg-gradient-to-b from-[#4a6bff] to-[#2f4ff0] hover:from-[#5577ff] hover:to-[#3355ff] text-white text-[15px] font-medium inline-flex items-center justify-center gap-2 shadow-[0_10px_30px_-10px_rgba(51,85,255,.8),inset_0_1px_0_rgba(255,255,255,.18)] disabled:opacity-60 cursor-pointer transition-colors">
-        {pending ? <><Loader2 className="size-4 animate-spin" /> Signing in…</> : <>Sign in to admin <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></>}
+        className="group w-full h-14 mt-2 rounded-full bg-home hover:bg-home-hover text-white text-[16px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer transition-colors">
+        {pending ? <><Loader2 className="size-4 animate-spin" /> Signing in…</> : <>Sign in to admin</>}
       </button>
     </form>
   );

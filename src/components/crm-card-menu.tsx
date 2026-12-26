@@ -23,18 +23,17 @@ export function CrmCardMenu({ id, name, slug, canDelete }: { id: string; name: s
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
 
-  const item = "flex w-full items-center gap-2.5 h-9 px-3 rounded-lg text-[13.5px] text-ink-2 hover:bg-paper hover:text-ink cursor-pointer text-left";
+  const item = "flex w-full items-center gap-2.5 h-10 px-3 rounded-xl text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink cursor-pointer text-left";
 
   return (
-    <div ref={ref} className="absolute top-3 right-3 z-10">
+    <div ref={ref} className="absolute top-4 right-4 z-10">
       <button type="button" aria-label={`Options for ${name}`} aria-haspopup="menu" aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={clsx("size-8 grid place-items-center rounded-full bg-white/95 border border-black/[.08] shadow-[0_2px_8px_-2px_rgba(15,23,42,.2)] text-ink-2 hover:text-ink transition cursor-pointer",
-          open ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100")}>
-        <MoreHorizontal className="size-4" />
+        className={clsx("size-9 grid place-items-center rounded-full text-ink-2 hover:bg-[#eaf0ff] cursor-pointer", open && "bg-[#eaf0ff]")}>
+        <MoreHorizontal className="size-[18px]" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-1.5 w-48 rounded-xl border border-black/[.08] bg-white p-1 shadow-pop">
+        <div role="menu" className="absolute right-0 mt-1.5 w-56 rounded-[20px] border border-[#dbe4ff] bg-white p-2 shadow-[0_24px_48px_-20px_rgba(16,25,63,.4)]">
           <button role="menuitem" className={item} onClick={() => { setOpen(false); setDialog("rename"); }}><Pencil className="size-4" /> Rename</button>
           <Link role="menuitem" href={`/build/${id}`} className={item}><Blocks className="size-4" /> Edit in builder</Link>
           <Link role="menuitem" href={`/s/${slug}`} target="_blank" className={item}><ExternalLink className="size-4" /> Open live CRM</Link>
@@ -62,7 +61,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-0 z-[100] grid place-items-center bg-ink/40 backdrop-blur-[2px] p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-pop">
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-pop">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
           <button onClick={onClose} aria-label="Close" className="size-8 grid place-items-center rounded-lg text-muted hover:bg-paper cursor-pointer"><X className="size-4" /></button>
@@ -70,7 +69,7 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
         {children}
       </div>
     </div>,
-    document.body,
+    document.querySelector(".day") ?? document.body,
   );
 }
 
@@ -99,7 +98,7 @@ function RenameDialog({ id, name, onClose }: { id: string; name: string; onClose
         {error && <p role="alert" className="text-sm text-coral">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="h-10 px-4 rounded-full border border-line-strong text-sm font-medium hover:bg-paper cursor-pointer">Cancel</button>
-          <button type="submit" disabled={pending || !value.trim()} className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-brand text-white text-sm font-medium hover:bg-brand-ink disabled:opacity-50 cursor-pointer">
+          <button type="submit" disabled={pending || !value.trim()} className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-home text-white text-sm font-medium hover:bg-home-hover disabled:opacity-50 cursor-pointer">
             {pending && <Loader2 className="size-4 animate-spin" />} Save
           </button>
         </div>

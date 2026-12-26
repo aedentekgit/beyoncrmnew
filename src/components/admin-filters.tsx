@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import clsx from "clsx";
-import { ArrowDownUp, Loader2, Search, X } from "lucide-react";
+import { ChevronDown, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 
 export type FilterField =
   | { kind: "select"; name: string; label: string; options: { value: string; label: string }[] }
@@ -10,7 +10,7 @@ export type FilterField =
 
 /**
  * One filter bar for every admin list: search, dropdown filters, a date range and sort.
- * Dropdowns and dates apply as soon as they change; search applies on Enter or the button.
+ * Dropdowns and dates apply as soon as they change; search applies after a short pause in typing, or on Enter.
  * Everything lives in the URL, so a filtered list can be bookmarked or shared, and paging resets.
  */
 export function AdminFilters({ path, values, search, fields, sort, keep = [] }: {
@@ -24,90 +24,113 @@ export function AdminFilters({ path, values, search, fields, sort, keep = [] }: 
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
+  const panel = useRef<HTMLDialogElement>(null);
+  const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [pending, start] = useTransition();
+  useEffect(() => () => clearTimeout(typing.current), []);
 
   // The URL is the truth: after Clear or Back the boxes follow it, without losing keyboard focus.
   const now = JSON.stringify(values);
   useEffect(() => {
     for (const el of form.current?.elements ?? []) {
       const f = el as HTMLInputElement | HTMLSelectElement;
+      // Leave the search box alone while someone is still typing in it.
+      if (f.name === "q" && document.activeElement === f && (typing.current || f.value.trim() === (JSON.parse(now).q ?? ""))) continue;
       if (f.name) f.value = (JSON.parse(now) as Record<string, string>)[f.name] ?? (f.name === "sort" && f instanceof HTMLSelectElement ? f.options[0].value : "");
     }
   }, [now]);
 
-  const go = (p: URLSearchParams) => {
+  const go = (p: URLSearchParams, replace = false) => {
+    clearTimeout(typing.current);
+    typing.current = undefined;
     for (const k of [...keep, "size"]) if (values[k]) p.set(k, values[k]);
     const s = p.toString();
-    start(() => router.push(s ? `${path}?${s}` : path));
+    start(() => router[replace ? "replace" : "push"](s ? `${path}?${s}` : path, { scroll: false }));
   };
-  const apply = () => {
+  const apply = (replace = false) => {
     const p = new URLSearchParams();
     for (const [k, v] of new FormData(form.current!).entries()) if (typeof v === "string" && v.trim()) p.set(k, v.trim());
-    go(p);
+    go(p, replace);
   };
 
   const keys = fields.flatMap((f) => (f.kind === "select" ? [f.name] : [f.from, f.to]));
   const active = keys.filter((k) => values[k]).length + (values.q ? 1 : 0);
-  const control = "h-10 w-full rounded-[10px] border border-[#d6dbe6] bg-white px-3 text-[14px] text-[#1f2a44] focus:outline-none focus:border-[#3355ff] focus:ring-4 focus:ring-[#3355ff]/12";
-  const on = "border-[#3355ff] bg-[#f5f7ff]";
-  const label = "block text-[12px] font-medium text-[#5b647a] mb-1.5";
+  const pill = "h-11 rounded-full border bg-white px-4 text-[14px] text-[#10193f] cursor-pointer outline-none focus-visible:border-home-link focus-visible:ring-4 focus-visible:ring-home-link/15";
+  const off = "border-transparent hover:border-[#b9c8ff]";
+  const on = "border-home-link !bg-[#f0f4ff] text-[#1c36b0] font-medium";
 
   return (
     <form ref={form} onSubmit={(e) => { e.preventDefault(); apply(); }}
       onChange={(e) => {
-        // Dropdowns and dates apply at once; the search box waits for Enter or the button.
         const t = e.target as unknown as HTMLInputElement;
-        if (t.tagName !== "INPUT" || t.type === "date") apply();
+        if (t.name !== "q") return apply();
+        // One step in the Back history for a whole search, not one for every pause.
+        clearTimeout(typing.current);
+        typing.current = setTimeout(() => apply(!!values.q), 350);
       }}
-      className="mb-5 rounded-2xl bg-white border border-[#e3e7ef] shadow-[0_1px_2px_rgba(15,23,48,.04)]">
-      {/* Search and sort */}
-      <div className="flex flex-wrap gap-3 p-4">
-        <div className="flex flex-1 basis-[320px] gap-2">
-          <label className="relative flex-1 min-w-0">
-            <span className="sr-only">Search</span>
-            <Search className="size-4 absolute left-3 top-3 text-[#667085]" />
-            <input name="q" type="search" defaultValue={values.q} placeholder={search} className={clsx(control, "!pl-9", values.q && on)} />
-          </label>
-          <button className="h-10 px-4 shrink-0 rounded-[10px] bg-[#0f1730] text-white text-[14px] font-medium hover:bg-[#1c2850] cursor-pointer inline-flex items-center gap-2">
-            {pending && <Loader2 className="size-4 animate-spin" />} Search
-          </button>
-        </div>
-        {sort && (
-          <label className="relative flex-1 sm:flex-none basis-[210px]">
-            <span className="sr-only">Sort by</span>
-            <ArrowDownUp className="size-4 absolute left-3 top-3 text-[#667085] pointer-events-none" />
-            <select name="sort" defaultValue={values.sort ?? sort[0].value} title="Sort by" className={clsx(control, "!pl-9 cursor-pointer")}>
-              {sort.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      {/* Filters share the row evenly, so they always line up with its edges. */}
-      <div className="flex flex-wrap items-end gap-3 px-4 pt-3.5 pb-4 border-t border-[#eef1f6]">
-        {fields.map((f) => f.kind === "select" ? (
-          <label key={f.name} className="flex-1 basis-[150px] min-w-0">
-            <span className={label}>{f.label}</span>
-            <select name={f.name} defaultValue={values[f.name] ?? ""} className={clsx(control, "cursor-pointer", values[f.name] && on)}>
-              {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-        ) : (
-          <fieldset key={f.from} className="flex-[2] basis-[300px] min-w-0">
-            <legend className={label}>{f.label}</legend>
-            <div className="flex items-center gap-2">
-              <input type="date" name={f.from} defaultValue={values[f.from]} aria-label={`${f.label} from`} className={clsx(control, "min-w-0", values[f.from] && on)} />
-              <span className="text-[#667085] text-[13px]">to</span>
-              <input type="date" name={f.to} defaultValue={values[f.to]} aria-label={`${f.label} to`} className={clsx(control, "min-w-0", values[f.to] && on)} />
-            </div>
-          </fieldset>
-        ))}
-        {active > 0 && (
-          <button type="button" onClick={() => go(new URLSearchParams())}
-            className="h-10 px-3 rounded-[10px] text-[14px] font-medium text-[#3355ff] hover:bg-[#eef1ff] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-            <X className="size-4" /> Clear {active > 1 ? `${active} filters` : "filter"}
-          </button>
-        )}
-      </div>
+      className="adm-filters mb-4 flex flex-wrap items-center gap-2">
+      <label className="relative flex-1 basis-[260px] max-md:basis-[180px] min-w-0">
+        <span className="sr-only">{search}</span>
+        {pending ? <Loader2 className="size-[18px] absolute left-4 top-[13px] animate-spin text-home-link" /> : <Search className="size-[18px] absolute left-4 top-[13px] text-home-link" />}
+        <input name="q" type="search" enterKeyHint="search" defaultValue={values.q} placeholder={search} className={clsx(pill, "w-full !pl-11 !cursor-text placeholder:text-[#5c6792]", values.q ? on : off)} />
+      </label>
+      <button type="button" onClick={() => panel.current?.showModal()} aria-haspopup="dialog" className="md:hidden h-11 px-4 rounded-full bg-white text-[15px] font-medium inline-flex items-center gap-2">
+        <SlidersHorizontal className="size-[18px] text-home-link" /> Filter{keys.some((k) => values[k]) && <span className="min-w-6 h-6 px-1.5 rounded-full bg-home text-white text-[13.5px] grid place-items-center">{keys.filter((k) => values[k]).length}</span>}
+      </button>
+      {/* On phones the choices slide up from the bottom; with more room they sit in the bar. Either way they belong to this form. */}
+      <dialog ref={panel} aria-label="Filter" onClick={(e) => { if (e.target === panel.current) panel.current?.close(); }} className="phone-filters">
+      <div className="md:hidden flex items-center justify-between mb-1"><h2 className="text-[20px] tracking-[-0.02em]">Filter</h2><button type="button" onClick={() => panel.current?.close()} aria-label="Close" className="size-11 -mr-2 grid place-items-center rounded-full"><X className="size-5" /></button></div>
+      {fields.map((f) => f.kind === "select" ? (
+        <select key={f.name} name={f.name} aria-label={f.label} defaultValue={values[f.name] ?? ""} className={clsx(pill, "max-w-[220px]", values[f.name] ? on : off)}>
+          {f.options.map((o) => <option key={o.value} value={o.value}>{o.value ? o.label : `${f.label}: ${o.label.toLowerCase()}`}</option>)}
+        </select>
+      ) : (
+        <DateRange key={f.from} field={f} values={values} pill={pill} on={on} off={off} />
+      ))}
+      {sort && (
+        <select name="sort" aria-label="Sort by" defaultValue={values.sort ?? sort[0].value} className={clsx(pill, off)}>
+          {sort.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      )}
+      <button className="sr-only">Search</button>
+      {active > 0 && (
+        <button type="button" onClick={() => go(new URLSearchParams())} className="h-11 px-3 rounded-full text-[14px] font-medium text-home-link hover:bg-white/70 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <X className="size-4" /> Clear{active > 1 ? ` ${active}` : ""}
+        </button>
+      )}
+      <button type="button" onClick={() => panel.current?.close()} className="md:!hidden app-btn">Show results</button>
+      </dialog>
     </form>
+  );
+}
+
+/** Two dates behind one pill, so they only take space when they're needed. */
+function DateRange({ field: f, values, pill, on, off }: { field: Extract<FilterField, { kind: "dates" }>; values: Record<string, string | undefined>; pill: string; on: string; off: string }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const shut = (e: MouseEvent | KeyboardEvent) => {
+      const d = box.current;
+      if (!d?.open) return;
+      if (e instanceof KeyboardEvent ? e.key !== "Escape" : d.contains(e.target as Node)) return;
+      d.open = false;
+      // Escape closes the dates only, not the details panel behind them.
+      if (e instanceof KeyboardEvent) e.stopImmediatePropagation();
+    };
+    document.addEventListener("mousedown", shut);
+    document.addEventListener("keydown", shut);
+    return () => { document.removeEventListener("mousedown", shut); document.removeEventListener("keydown", shut); };
+  }, []);
+  const from = values[f.from], to = values[f.to];
+  const day = (d: string) => d.split("-").reverse().join("/");
+  const text = from && to ? `${day(from)} to ${day(to)}` : from ? `from ${day(from)}` : to ? `until ${day(to)}` : "any time";
+  const input = "field !h-11";
+  return (
+    <details ref={box} className="relative">
+      <summary className={clsx(pill, "list-none inline-flex items-center gap-2 whitespace-nowrap [&::-webkit-details-marker]:hidden", from || to ? on : off)}>{f.label}: {text} <ChevronDown className="size-4" /></summary>
+      <div className="absolute z-30 right-0 max-sm:left-0 top-[52px] w-[280px] rounded-[20px] bg-white border border-[#dbe4ff] p-4 space-y-3 shadow-[0_24px_48px_-20px_rgba(16,25,63,.35)]">
+        <label className="block text-[13px] text-[#55608a]">From<input type="date" name={f.from} defaultValue={from} aria-label={`${f.label} from`} className={clsx(input, "mt-1.5")} /></label>
+        <label className="block text-[13px] text-[#55608a]">To<input type="date" name={f.to} defaultValue={to} aria-label={`${f.label} to`} className={clsx(input, "mt-1.5")} /></label>
+      </div>
+    </details>
   );
 }

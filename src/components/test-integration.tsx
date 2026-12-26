@@ -10,11 +10,11 @@ export function TestIntegration({ test, disabled }: { test: () => Promise<{ ok: 
   return (
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" disabled={disabled || pending} onClick={() => start(async () => setResult(await test()))}
-        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-line-strong bg-white text-[13.5px] font-medium hover:bg-paper disabled:opacity-50 cursor-pointer">
+        className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#eaf0ff] text-[14.5px] font-medium hover:bg-[#dbe4ff] disabled:opacity-50 cursor-pointer">
         {pending ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />} Test connection
       </button>
       {result && !pending && (
-        <span role="status" className={clsx("inline-flex items-start gap-1.5 text-[13px]", result.ok ? "text-mint" : "text-[#9a6200]")}>
+        <span role="status" className={clsx("inline-flex items-start gap-1.5 text-[14px]", result.ok ? "text-mint" : "text-[#7a4b00]")}>
           {result.ok ? <CheckCircle2 className="size-4 shrink-0 mt-px" /> : <CircleAlert className="size-4 shrink-0 mt-px" />}
           {result.message}
         </span>

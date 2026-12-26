@@ -123,7 +123,8 @@ if (want.startsWith("y")) {
   }
 }
 
-const tz = Intl.DateTimeFormat().resolvedOptions().timeZone.replace("Asia/Calcutta", "Asia/Kolkata");
+// Rented servers usually run on UTC, which says nothing about where the admin is: use Indian time there.
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/^(Asia\/Calcutta|UTC|Etc\/.*)$/, "Asia/Kolkata");
 writeEnv({
   BEYONCRM_ADMIN_EMAIL: email,
   BEYONCRM_ADMIN_PASSWORD_HASH: hashPassword(password),

@@ -1,4 +1,6 @@
 import { aiAvailable } from "@/lib/ai";
+import { requireUser } from "@/lib/auth";
+import { DEFAULT_LOCALE } from "@/lib/format";
 import { plan } from "@/lib/plans";
 import { codeStudioOn } from "@/lib/totalum";
 import { Workspace } from "@/components/build/workspace";
@@ -8,9 +10,10 @@ export const dynamic = "force-dynamic";
 /** A new CRM: the chat asks a few questions, builds the first draft, then moves to /build/<id>. */
 export default async function NewBuild({ searchParams }: { searchParams: Promise<{ q?: string; name?: string }> }) {
   const { q, name } = await searchParams;
+  const user = await requireUser("/build");
   const free = plan("free");
   return (
-    <Workspace crm={null} aiOn={aiAvailable()} customOn={codeStudioOn()} prompt={q?.slice(0, 4000)} presetName={name?.slice(0, 60)}
+    <Workspace preview={{ me: user.name, currency: DEFAULT_LOCALE.currency, dateFormat: DEFAULT_LOCALE.dateFormat, branding: true }} crm={null} aiOn={aiAvailable()} customOn={codeStudioOn()} prompt={q?.slice(0, 4000)} presetName={name?.slice(0, 60)}
       plan={{ id: free.id, name: free.name, modules: free.limits.modules, canPublish: free.canPublish }} />
   );
 }

@@ -1,7 +1,11 @@
-import { adminLocale, requireAdmin } from "@/lib/admin";
+import Link from "next/link";
+import clsx from "clsx";
+import { Fragment } from "react";
+import { adminLocale, adminTime, requireAdmin } from "@/lib/admin";
+import { actionLabel } from "@/lib/action-label";
 import { read } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
-import { AdminHeader, inDateRange, paginate, Pagination } from "@/components/admin-ui";
+import { formatDate, todayIn } from "@/lib/format";
+import { inDateRange, NoRows, PageTitle, paginate, Pagination } from "@/components/admin-ui";
 import { AdminFilters } from "@/components/admin-filters";
 
 export const metadata = { title: "Activity" };
@@ -20,20 +24,6 @@ const KINDS = [
   { value: "crm.", label: "CRM changes" },
   { value: "data.", label: "Exports" },
 ];
-
-const LABELS: Record<string, string> = {
-  "admin.login": "Admin signed in", "admin.login_failed": "Admin sign-in failed", "admin.crm.opened": "Admin opened a CRM", "admin.crm.plan_set": "Admin set a plan",
-  "login.success": "Signed in", "login.failed": "Sign-in failed", "login.suspended": "Sign-in blocked: suspended",
-  "support.opened": "Opened by super admin", "schema.ai_edited": "AI changed the draft", "schema.saved": "Draft saved",
-  "crm.published": "CRM published", "crm.created": "CRM created", "crm.deleted": "CRM deleted", "data.exported": "Data exported",
-};
-/** "record.stage_changed" → "Record: stage changed". The exact code stays in the tooltip. */
-function actionLabel(a: string) {
-  if (LABELS[a]) return LABELS[a];
-  const [head, ...rest] = a.replace(/_/g, " ").split(".");
-  const h = head[0].toUpperCase() + head.slice(1);
-  return rest.length ? `${h}: ${rest.join(" ")}` : h;
-}
 
 export default async function Activity({ searchParams }: { searchParams: Promise<SP> }) {
   await requireAdmin("/admin/activity");
@@ -57,9 +47,12 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   events = sp.sort === "oldest" ? events : [...events].reverse();
   const { rows, page, pages, size, total } = paginate(events, sp);
 
+  const dayOf = (iso: string) => formatDate(iso, { dateFormat: "ymd", timeZone: loc.timeZone });
+  const today = todayIn(loc.timeZone);
+
   return (
     <>
-      <AdminHeader eyebrow="Platform" title="Activity" description="Everything that happened on the platform. Admin actions are in red, failed sign-ins in amber." />
+      <PageTitle title="Activity" sub="Everything that happened on the platform, newest first. What a super admin did is marked in blue, failed sign-ins in amber." />
       <AdminFilters path="/admin/activity" values={sp} search="Search email, action, target or IP"
         fields={[
           { kind: "select", name: "kind", label: "Type", options: KINDS },
@@ -69,35 +62,30 @@ export default async function Activity({ searchParams }: { searchParams: Promise
         ]}
         sort={[{ value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }]} />
 
-      <div className="@container rounded-2xl bg-white border border-[#e3e7ef] shadow-[0_1px_2px_rgba(15,23,48,.04)] overflow-hidden">
-        {rows.length === 0 ? <p className="px-5 py-16 text-center text-[14px] text-[#5b647a]">No events match. Clear the filters or try another search.</p> : (
-          <table className="w-full text-[14px] table-fixed @max-4xl:block">
-            <colgroup className="@max-4xl:hidden">
-              <col className="w-[166px]" /><col className="w-[24%]" /><col className="w-[200px]" /><col /><col className="w-[15%]" /><col className="w-[132px] @max-5xl:hidden" />
-            </colgroup>
-            <thead className="text-left text-[12.5px] text-[#5b647a] bg-[#f7f8fb] border-b border-[#eef1f6] @max-4xl:hidden">
-              <tr>{["When", "Who", "Action", "Target", "CRM", "IP address"].map((h, i) => <th key={h} className={`py-3 font-medium ${i ? "px-3" : "pl-5 pr-3"} ${i === 5 ? "@max-5xl:hidden" : ""}`}>{h}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-[#eef1f6] @max-4xl:block">
-              {rows.map((e) => {
-                const failed = /login_failed|login\.failed/.test(e.action);
-                const tone = failed ? "text-[#8a5a00]" : byAdmin(e) ? "text-[#b3261e]" : "text-[#1f2a44]";
-                const crm = e.crmId ? crmName.get(e.crmId) ?? "Deleted CRM" : "";
-                return (
-                  <tr key={e.id} className="hover:bg-[#fafbfd] @max-4xl:block @max-4xl:px-4 @max-4xl:py-3 [&>td]:@max-4xl:block">
-                    <td className="@4xl:pl-5 @4xl:pr-3 @4xl:py-3 whitespace-nowrap text-[#5b647a] tabular-nums @max-4xl:text-[12.5px]">{formatDateTime(e.at, loc)}</td>
-                    <td className="@4xl:px-3 @4xl:py-3 truncate text-[#1f2a44]" title={e.actor}>{e.actor}</td>
-                    <td className={`@4xl:px-3 @4xl:py-3 truncate font-medium ${tone}`} title={e.action}>{actionLabel(e.action)}</td>
-                    <td className="@4xl:px-3 @4xl:py-3 truncate text-[#3b455e]" title={e.target}>{e.target}</td>
-                    <td className="@4xl:px-3 @4xl:py-3 truncate text-[#3b455e]" title={crm}>{crm}</td>
-                    <td className="@4xl:px-3 @4xl:py-3 truncate text-[#667085] tabular-nums @max-5xl:hidden" title={e.ip}>{e.ip === "::1" || e.ip === "127.0.0.1" ? "This server" : e.ip}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div className="@container rounded-[24px] bg-white overflow-hidden">
+        {rows.length === 0 ? <NoRows>No events match. Clear the filters or try another search.</NoRows> : (
+          <ol className="py-2">
+            {rows.map((e, i) => {
+              const failed = /login_failed|login\.failed/.test(e.action);
+              const crm = e.crmId ? crmName.get(e.crmId) : undefined;
+              const day = dayOf(e.at);
+              const at = adminTime(e.at);
+              return (
+                <Fragment key={e.id}>
+                  {(i === 0 || dayOf(rows[i - 1].at) !== day) && <li className="px-5 sm:px-6 pt-5 pb-2 text-[15.5px] font-medium">{day === today ? "Today" : formatDate(e.at, { ...loc, dateFormat: "long" })}</li>}
+                  <li className="grid grid-cols-[14px_minmax(0,1fr)_auto] @4xl:grid-cols-[14px_minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,1fr)_112px] items-start gap-x-4 gap-y-0.5 px-5 sm:px-6 py-3 hover:bg-[#f7f9ff] text-[14.5px]">
+                    <span aria-hidden className={clsx("mt-[7px] size-2.5 rounded-full", failed ? "bg-[#f0a020]" : byAdmin(e) ? "bg-home" : "bg-[#c5cfec]")} />
+                    <span className="min-w-0" title={e.action}><span className="font-medium">{actionLabel(e.action)}</span>{e.target && <span className="block text-[13.5px] text-[#55608a] truncate" title={e.target}>{e.target}</span>}</span>
+                    <span className="min-w-0 @max-4xl:col-start-2 @max-4xl:row-start-2 @max-4xl:text-[13.5px] @max-4xl:text-[#55608a]"><span className="block truncate" title={e.actor}>{e.actor}</span><span className="block text-[13.5px] text-[#55608a] @max-4xl:hidden">{e.ip === "::1" || e.ip === "127.0.0.1" ? "From this server" : e.ip ? `From ${e.ip}` : ""}</span></span>
+                    <span className="min-w-0 truncate @max-4xl:col-start-2 @max-4xl:text-[13.5px]">{crm ? <Link href={`/admin/crms?view=${e.crmId}`} className="text-home-link hover:underline">{crm}</Link> : e.crmId ? <span className="text-[#55608a]">Deleted CRM</span> : null}</span>
+                    <time dateTime={e.at} className="text-right tabular-nums whitespace-nowrap @max-4xl:row-start-1 @max-4xl:row-span-2 @max-4xl:col-start-3"><span className="block">{at.time}</span><span className="block text-[13.5px] text-[#55608a]">{at.date}</span></time>
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ol>
         )}
-        <Pagination path="/admin/activity" params={{ ...sp, page: undefined }} page={page} pages={pages} size={size} total={total} noun="events" />
+        <Pagination path="/admin/activity" params={{ ...sp }} page={page} pages={pages} size={size} total={total} noun="events" />
       </div>
     </>
   );

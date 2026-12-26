@@ -6,6 +6,7 @@ import { buttonClass, Notice } from "@/components/ui";
 import { ActionForm } from "@/components/form";
 import { Section } from "@/components/settings-section";
 import { deleteAccount } from "../actions";
+import { PasswordInput } from "@/components/password-input";
 
 export const metadata = { title: "Data & account" };
 
@@ -24,7 +25,7 @@ export default async function DataAndAccount() {
           <TriangleAlert className="size-[18px] text-coral" />
           <h2 className="font-semibold">Delete account</h2>
         </div>
-        <p className="text-sm text-muted mt-1 max-w-2xl">
+        <p className="text-[14.5px] text-muted mt-1 max-w-2xl">
           Permanently deletes your login and removes you from every team. Records you added to other people&rsquo;s CRMs stay with those CRMs. This can&rsquo;t be undone.
         </p>
         {owned.length > 0 ? (
@@ -36,19 +37,19 @@ export default async function DataAndAccount() {
           </div>
         ) : (
           <ActionForm action={deleteAccount} submit="Delete my account forever" variant="danger" className="mt-5">
-            <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3 max-w-2xl">
+            <div className="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-3">
               <div>
                 <label className="label" htmlFor="confirm">Type <span className="font-mono text-ink">DELETE</span> to confirm</label>
                 <input id="confirm" name="confirm" required autoComplete="off" className="field" />
               </div>
               <div>
                 <label className="label" htmlFor="del-password">Your password</label>
-                <input id="del-password" name="password" type="password" required autoComplete="current-password" className="field" />
+                <PasswordInput id="del-password" name="password" required autoComplete="current-password" />
               </div>
             </div>
           </ActionForm>
         )}
-        <p className="text-[12px] text-faint mt-4">Signed in as {user.email}.</p>
+        <p className="text-[13.5px] text-faint mt-4">Signed in as {user.email}.</p>
       </section>
     </>
   );

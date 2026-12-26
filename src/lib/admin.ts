@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { audit } from "./audit";
 import { adminConfigured, adminEnv as env, makeAdminToken, readAdminToken, SUPER_COOKIE } from "./admin-token";
 import { safeEqual, sha256, verifyEnvPassword, verifyTotp } from "./crypto";
-import { DEFAULT_LOCALE, isTimeZone, type DateFormat } from "./format";
+import { formatDate, isTimeZone, type DateFormat } from "./format";
 
 /**
  * The product owner's admin sign-in. It is separate from customer accounts: no sign-up, no row
@@ -24,10 +24,20 @@ const SESSION_HOURS = 12;
 export { adminConfigured };
 export const adminTwoFactor = () => !!env().totp;
 
-/** How the dashboard shows dates: BEYONCRM_ADMIN_TIMEZONE, day-first. */
+/** How the dashboard shows dates: day-first, in Indian time unless BEYONCRM_ADMIN_TIMEZONE names another zone. */
 export function adminLocale(): { dateFormat: DateFormat; timeZone: string } {
   const tz = process.env.BEYONCRM_ADMIN_TIMEZONE;
-  return { dateFormat: "dmy", timeZone: tz && isTimeZone(tz) ? tz : DEFAULT_LOCALE.timeZone };
+  return { dateFormat: "dmy", timeZone: tz && isTimeZone(tz) ? tz : "Asia/Kolkata" };
+}
+
+/** A moment as the console shows it, 12-hour with the zone named: { date: "26/12/2026", time: "3:03 PM IST", full: "26/12/2026, 3:03 PM IST" }. */
+export function adminTime(iso: string) {
+  const loc = adminLocale(), date = formatDate(iso, loc), d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date, time: "", full: date };
+  // en-IN is the locale that says "IST"; others would print GMT+5:30.
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-IN", { timeZone: loc.timeZone, hour: "numeric", minute: "2-digit", hourCycle: "h12", timeZoneName: "short" }).formatToParts(d).map((x) => [x.type, x.value]));
+  const time = `${p.hour}:${p.minute} ${p.dayPeriod.toUpperCase()} ${p.timeZoneName}`;
+  return { date, time, full: `${date}, ${time}` };
 }
 
 export async function currentAdmin(): Promise<Admin | null> {

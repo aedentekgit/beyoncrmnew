@@ -34,8 +34,8 @@ export default async function Api({ params }: { params: Promise<{ id: string }> 
               {keys.map((k) => (
                 <li key={k.id} className="px-6 py-3.5 flex flex-wrap items-center gap-3">
                   <span className="font-medium">{k.name}</span>
-                  <code className="text-[12.5px] text-muted">{k.prefix}…</code>
-                  <span className="text-[12.5px] text-faint">{k.lastUsedAt ? `Used ${ago(k.lastUsedAt)}` : "Never used"}</span>
+                  <code className="text-[13.5px] text-muted">{k.prefix}…</code>
+                  <span className="text-[13.5px] text-faint">{k.lastUsedAt ? `Used ${ago(k.lastUsedAt)}` : "Never used"}</span>
                   <form action={revokeKey.bind(null, crm.id, k.id)} className="ml-auto"><Submit variant="ghost" confirm={{ title: `Revoke “${k.name}”?`, body: "Apps using this key stop working straight away.", confirmLabel: "Revoke" }}><Trash2 className="size-3.5" /> Revoke</Submit></form>
                 </li>
               ))}
@@ -56,9 +56,9 @@ export default async function Api({ params }: { params: Promise<{ id: string }> 
             <ul className="divide-y divide-line">
               {hooks.map((h) => (
                 <li key={h.id} className="px-6 py-3.5 flex flex-wrap items-center gap-2">
-                  <code className="text-[13px] truncate max-w-full">{h.url}</code>
+                  <code className="text-[14px] truncate max-w-full">{h.url}</code>
                   <Badge tone={h.enabled ? "mint" : "neutral"}>{h.enabled ? "On" : "Paused"}</Badge>
-                  <span className="text-[12.5px] text-muted">{h.events.join(", ")}</span>
+                  <span className="text-[13.5px] text-muted">{h.events.join(", ")}</span>
                   {h.lastAt && <Badge tone={typeof h.lastStatus === "number" && h.lastStatus < 300 ? "mint" : "coral"}>{h.lastStatus === "error" ? "Failed" : h.lastStatus} · {ago(h.lastAt)}</Badge>}
                   <div className="ml-auto flex gap-1">
                     <form action={testWebhook.bind(null, crm.id, h.id)}><Submit variant="ghost"><Send className="size-3.5" /> Test</Submit></form>
@@ -75,8 +75,8 @@ export default async function Api({ params }: { params: Promise<{ id: string }> 
                 <input name="url" type="url" required placeholder="https://example.com/hooks/crm" className="field !w-80 max-w-full" aria-label="Webhook URL" />
                 <div className="flex flex-wrap gap-1.5 w-full">
                   {["record.created", "record.updated", "record.deleted"].map((e) => (
-                    <label key={e} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line bg-white text-[12.5px] font-mono cursor-pointer">
-                      <input type="checkbox" name="events" value={e} defaultChecked className="size-3.5 accent-[#3355ff]" /> {e}
+                    <label key={e} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-line bg-white text-[13.5px] font-mono cursor-pointer">
+                      <input type="checkbox" name="events" value={e} defaultChecked className="size-3.5 accent-home" /> {e}
                     </label>
                   ))}
                 </div>
@@ -86,10 +86,10 @@ export default async function Api({ params }: { params: Promise<{ id: string }> 
         </section>
       </div>
 
-      <aside className="card p-5 text-sm text-ink-2 space-y-3">
+      <aside className="card p-5 text-[14.5px] text-ink-2 space-y-3">
         <div className="font-semibold text-ink">Quick start</div>
         <p>Send the key in the <code>Authorization</code> header. Each key can make {120} requests a minute.</p>
-        <pre className="text-[11.5px] leading-relaxed bg-paper border border-line rounded-lg p-3 overflow-x-auto">{`curl ${origin}/api/v1/modules \\
+        <pre className="text-[13.5px] leading-relaxed bg-paper border border-line rounded-lg p-3 overflow-x-auto">{`curl ${origin}/api/v1/modules \\
   -H "Authorization: Bearer bcrm_…"
 
 curl ${origin}/api/v1/records/${mod} \\

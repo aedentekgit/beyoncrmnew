@@ -1,56 +1,56 @@
 import Link from "next/link";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { Blocks, ExternalLink } from "lucide-react";
 import { requireCrmOwner } from "@/lib/auth";
-import { PLATFORM_DOMAIN } from "@/lib/crm";
+import { crmHref, crmsFor, PLATFORM_DOMAIN } from "@/lib/crm";
 import { isOnline, plan } from "@/lib/plans";
 import { codeStudioOn, totalumEnabled } from "@/lib/totalum";
-import { Badge, buttonClass } from "@/components/ui";
-import { CrmTabs } from "@/components/crm-tabs";
+import { crmStatus, StatusChip } from "@/components/crm-card";
+import { CrmSwitcher } from "@/components/crm-switcher";
+import { CrmHead, CrmTabs } from "@/components/crm-tabs";
 import { CrmMark, logoUrl } from "@/components/crm-mark";
 
 export default async function CrmLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { crm } = await requireCrmOwner(id);
+  const { crm, user } = await requireCrmOwner(id);
   const host = crm.domains.find((d) => d.status === "verified")?.host ?? `${crm.slug}.${PLATFORM_DOMAIN}`;
+  const others = crmsFor(user).filter((c) => crmHref(c, user).startsWith("/app/")).map((c) => ({ id: c.id, name: c.name, color: c.color, state: crmStatus(c).label }));
+  const pill = "h-11 px-5 rounded-full text-[15px] font-medium inline-flex items-center gap-2 whitespace-nowrap";
   return (
-    <div>
+    <div className="page-w pt-3 pb-16 max-md:pt-3 max-md:pb-8">
       {crm.suspended && (
-        <div role="alert" className="bg-coral-soft text-coral border-b border-coral/25 text-[13.5px] text-center px-4 py-2.5">
+        <div role="alert" className="mb-4 rounded-[20px] bg-[#fde5e2] text-[#8c1d15] text-[14.5px] px-5 py-3.5">
           This CRM is suspended, so your team can&rsquo;t open it. Contact BeyonCRM support to restore it.
         </div>
       )}
       {!crm.suspended && crm.status === "live" && !isOnline(crm) && (
-        <div role="status" className="bg-amber-soft text-[#6b4700] border-b border-amber/25 text-[13.5px] text-center px-4 py-2.5">
+        <div role="status" className="mb-4 rounded-[20px] bg-[#fff0d2] text-[#6b4200] text-[14.5px] px-5 py-3.5">
           This CRM is offline for your team because its paid plan ended. Nothing was deleted. <Link href={`/app/crm/${crm.id}/billing?need=publish`} className="font-medium underline underline-offset-2">Pick a plan</Link> to bring it back.
         </div>
       )}
-      <div className="border-b border-line bg-[radial-gradient(ellipse_60%_120%_at_50%_0%,#ecf0ff_0%,rgba(255,255,255,0)_75%)]">
-        <div className="page-w pt-6 pb-4">
-          <nav className="flex items-center gap-1 text-[13px] text-muted mb-4">
-            <Link href="/app" className="hover:text-ink">Home</Link>
-            <ChevronRight className="size-3.5 text-faint" />
-            <Link href="/app/crms" className="hover:text-ink">All CRMs</Link>
-            <ChevronRight className="size-3.5 text-faint" />
-            <span className="text-ink-2 truncate">{crm.name}</span>
-          </nav>
-          <div className="flex flex-wrap items-center gap-4">
-            <CrmMark name={crm.name} color={crm.color} src={logoUrl(crm)} className="size-12 rounded-2xl text-[20px] shadow-[0_8px_20px_-8px_rgba(11,13,18,.35)]" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[24px] sm:text-[28px] leading-tight font-bold tracking-[-0.03em] text-[#0e1446] truncate">{crm.name}</h1>
-                {isOnline(crm) ? <Badge tone="mint">● Live</Badge> : crm.status === "live" ? <Badge tone="amber">Offline</Badge> : <Badge tone="amber">Draft</Badge>}
-                <Badge tone="brand">{plan(crm.plan).name}</Badge>
-              </div>
-              <a href={`https://${host}`} target="_blank" rel="noreferrer" className="text-[13px] font-mono text-muted hover:text-brand">{host}</a>
-            </div>
-            <Link href={`/s/${crm.slug}`} target="_blank" className={buttonClass("secondary", "sm", "ml-auto rounded-full")}>
-              Open CRM <ExternalLink className="size-3.5" />
-            </Link>
+      <CrmHead id={crm.id} name={crm.name}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-4 mb-5 max-md:mb-4">
+        <div className="flex items-center gap-4 min-w-0 max-w-full">
+        <CrmMark name={crm.name} color={crm.color} src={logoUrl(crm)} className="size-14 shrink-0 rounded-[18px] text-[23px]" />
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <h1 className="text-[26px] sm:text-[30px] leading-tight tracking-[-0.035em] truncate">{crm.name}</h1>
+            {others.length > 1 && <CrmSwitcher current={crm.id} crms={others} />}
           </div>
-          <div className="mt-5"><CrmTabs id={crm.id} studio={codeStudioOn() || (totalumEnabled() && !!(crm.studio?.length || crm.totalum))} /></div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px]">
+            <StatusChip crm={crm} />
+            <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[14px] font-medium bg-[#d9e3ff] text-[#1c36b0]">{plan(crm.plan).name}</span>
+            <a href={`https://${host}`} target="_blank" rel="noreferrer" className="text-muted hover:text-ink hover:underline break-all">{host}</a>
+          </div>
+        </div>
+        </div>
+        <div className="sm:ml-auto flex gap-2 max-md:w-full max-md:gap-2.5 max-md:[&>a]:flex-1 max-md:[&>a]:justify-center max-md:[&>a]:h-[52px] max-md:[&>a]:rounded-[18px] max-md:[&>a:last-child]:order-first">
+          <Link href={`/build/${crm.id}`} className={`${pill} bg-white text-ink hover:bg-[#f3f6ff]`}><Blocks className="size-[18px]" /> Edit</Link>
+          <Link href={`/s/${crm.slug}`} target="_blank" className={`${pill} bg-home text-white hover:bg-home-hover`}>Open CRM <ExternalLink className="size-[17px]" /></Link>
         </div>
       </div>
-      <div className="page-w py-8">{children}</div>
+      </CrmHead>
+      <CrmTabs id={crm.id} studio={codeStudioOn() || (totalumEnabled() && !!(crm.studio?.length || crm.totalum))} />
+      <div className="mt-4 max-md:mt-0">{children}</div>
     </div>
   );
 }

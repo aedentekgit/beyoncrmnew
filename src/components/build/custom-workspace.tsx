@@ -99,13 +99,13 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
   const used = app.changes ?? 0;
 
   return (
-    <div className="h-dvh flex flex-col bg-[#f7f7f5] text-ink">
-      <header className="h-14 shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 bg-white border-b border-black/[.06]">
-        <Link href="/app" aria-label="Back to home" className="size-8 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-black/[.04]"><ArrowLeft className="size-4" /></Link>
-        <Link href="/app" className="max-sm:hidden"><Logo className="!text-[20px]" /></Link>
-        <span className="max-sm:hidden h-5 w-px bg-line mx-1" />
-        <span className="min-w-0 truncate text-[14.5px] font-semibold">{crm.name}</span>
-        <span className={clsx("shrink-0 h-[22px] px-2 rounded-md text-[11.5px] font-medium inline-flex items-center", status === "live" ? "bg-mint-soft text-mint" : "bg-amber-soft text-[#7a5200]")}>
+    <div className="h-dvh flex flex-col bg-[#eaf0ff] text-ink">
+      <header className="h-14 max-lg:h-auto max-lg:py-3 max-md:pt-[max(12px,env(safe-area-inset-top))] shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 max-lg:sm:px-5 bg-white border-b border-black/[.06] max-lg:border-[#dbe4ff]">
+        <Link href="/app" aria-label="Back to home" className="size-8 max-lg:size-11 shrink-0 grid place-items-center rounded-lg max-lg:rounded-full max-lg:bg-[#eaf0ff] max-lg:text-home text-muted hover:text-ink hover:bg-black/[.04]"><ArrowLeft className="size-4 max-lg:size-5" /></Link>
+        <Link href="/app" className="max-lg:hidden"><Logo className="!text-[20px]" /></Link>
+        <span className="max-lg:hidden h-5 w-px bg-line mx-1" />
+        <span className="min-w-0 truncate text-[14.5px] max-lg:text-[17px] font-semibold">{crm.name}</span>
+        <span className={clsx("shrink-0 h-[22px] px-2 rounded-md text-[11.5px] max-lg:h-7 max-lg:px-2.5 max-lg:rounded-full max-lg:text-[13px] max-sm:hidden font-medium inline-flex items-center", status === "live" ? "bg-mint-soft text-mint" : "bg-amber-soft text-[#7a5200]")}>
           {status === "live" ? "● Live" : "Draft"}
         </span>
         <span className="max-md:hidden shrink-0 h-[22px] px-2 rounded-md bg-brand-soft text-brand text-[11.5px] font-medium">Custom</span>
@@ -118,15 +118,15 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
             </a>
           )}
           <button type="button" onClick={publish} disabled={busy || building || deploying || !app.previewUrl}
-            className="h-9 pl-3 pr-3.5 rounded-full bg-ink text-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-ink-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+            className="h-9 pl-3 pr-3.5 max-lg:h-11 max-lg:px-5 max-lg:text-[15px] max-lg:bg-home rounded-full bg-ink text-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-ink-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
             {busy || deploying ? <Loader2 className="size-4 animate-spin" /> : plan.canPublish ? <Rocket className="size-4" /> : <Lock className="size-3.5" />}
             {deploying ? "Publishing…" : app.liveUrl ? "Publish changes" : "Publish"}
           </button>
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 flex">
-        <nav className="max-md:hidden w-[212px] shrink-0 flex flex-col border-r border-black/[.06] p-3" aria-label="Builder">
+      <div className="flex-1 min-h-0 flex max-lg:flex-col">
+        <nav className="max-lg:hidden w-[212px] shrink-0 flex flex-col border-r border-black/[.06] p-3" aria-label="Builder">
           <div className="px-2 pb-1.5 text-[11.5px] font-medium text-faint">Build</div>
           <span aria-current="page" className="h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-[13.5px] bg-white font-medium shadow-[0_1px_2px_rgba(15,23,42,.06),0_0_0_1px_rgba(15,23,42,.05)]">
             <Sparkles className="size-4 text-brand" /> AI builder
@@ -145,10 +145,10 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
             ) : (
               <>
                 <div className="mt-2 h-1.5 rounded-full bg-black/[.06] overflow-hidden">
-                  <div className={clsx("h-full rounded-full", used >= plan.freeChanges ? "bg-amber" : "bg-brand")} style={{ width: `${Math.min(100, (used / plan.freeChanges) * 100)}%` }} />
+                  <div className={clsx("h-full rounded-full", used >= plan.freeChanges ? "bg-amber" : "bg-home")} style={{ width: `${Math.min(100, (used / plan.freeChanges) * 100)}%` }} />
                 </div>
                 <p className="mt-2.5 text-[12px] text-muted leading-snug">Free includes the first version and {plan.freeChanges} changes. Publishing and more changes need a paid plan.</p>
-                <Link href={`${billing}?need=publish`} className="mt-2.5 h-8 w-full rounded-lg bg-brand text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-brand-ink">
+                <Link href={`${billing}?need=publish`} className="mt-2.5 h-8 w-full rounded-lg bg-home text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-home-hover">
                   <Zap className="size-3.5" /> Upgrade
                 </Link>
               </>
@@ -156,16 +156,16 @@ export function CustomWorkspace({ crm, plan }: { crm: CustomCrm; plan: CustomPla
           </div>
         </nav>
 
-        <main id="main" className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1")}>
-          <div className="lg:hidden flex gap-1 p-2 border-b border-line">
-            {([["chat", "Chat", MessageSquare], ["preview", "Preview", Eye]] as const).map(([p, l, I]) => (
-              <button key={p} type="button" onClick={() => setView(p)}
-                className={clsx("flex-1 h-8 rounded-lg text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer", view === p ? "bg-paper font-medium" : "text-muted")}>
-                <I className="size-3.5" /> {l}
-              </button>
-            ))}
-          </div>
-          <div className="h-11 shrink-0 px-4 flex items-center border-b border-line">
+        <div className="lg:hidden shrink-0 flex gap-0.5 m-3 mb-1 p-1 rounded-full bg-[#eaf0ff]">
+          {([["chat", "Chat", MessageSquare], ["preview", "Preview", Eye]] as const).map(([p, l, I]) => (
+            <button key={p} type="button" onClick={() => setView(p)}
+              className={clsx("flex-1 h-11 rounded-full text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer", view === p ? "bg-home text-white font-medium" : "text-ink-2")}>
+              <I className="size-[18px]" /> {l}
+            </button>
+          ))}
+        </div>
+        <main id="main" className={clsx("min-w-0 shrink-0 flex flex-col bg-white border-r border-black/[.06] lg:w-[440px] xl:w-[480px]", view === "preview" ? "max-lg:hidden" : "max-lg:flex-1 max-lg:min-h-0 max-lg:border-0")}>
+          <div className="max-lg:hidden h-11 shrink-0 px-4 flex items-center border-b border-line">
             <span className="text-[13px] font-medium inline-flex items-center gap-1.5"><Sparkles className="size-3.5 text-brand" /> AI builder</span>
             <span className="ml-auto text-[11.5px] text-faint">The AI writes your CRM&rsquo;s code</span>
           </div>
@@ -215,7 +215,7 @@ function Versions({ crmId, projectId, disabled, onRestore }: {
   return (
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
-        className="h-9 px-3 rounded-full border border-line-strong bg-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-paper cursor-pointer">
+        className="h-9 px-3 max-lg:h-11 max-lg:px-4 max-lg:text-[15px] max-lg:border-0 max-lg:bg-[#eaf0ff] rounded-full border border-line-strong bg-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-paper cursor-pointer">
         <History className="size-3.5" /> <span className="max-sm:hidden">Versions</span> <ChevronDown className="size-3.5 text-muted" />
       </button>
       {open && (

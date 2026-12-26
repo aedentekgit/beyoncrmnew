@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useRef } from "react";
+import clsx from "clsx";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "./ui";
@@ -9,7 +10,7 @@ type S = { error?: string; ok?: string; link?: string } | undefined;
 
 /** A server-action form that shows its own error / success line. */
 export function ActionForm({
-  action, children, submit, hidden, className, variant, inline, confirm,
+  action, children, submit, hidden, className, variant, inline, compact, confirm,
 }: {
   action: (s: S, fd: FormData) => Promise<S>;
   children?: React.ReactNode;
@@ -18,6 +19,8 @@ export function ActionForm({
   className?: string;
   variant?: "primary" | "secondary" | "danger";
   inline?: boolean;
+  /** A small form inside a list row: on phones it stays small instead of filling the width. */
+  compact?: boolean;
   /** Ask in the in-app dialog before submitting. A function gets the form, to word the question from its values. */
   confirm?: ConfirmOptions | ((form: HTMLFormElement) => ConfirmOptions);
 }) {
@@ -34,7 +37,7 @@ export function ActionForm({
         });
       } : undefined}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <div className={inline ? "flex flex-wrap gap-2 items-end" : "space-y-4"}>
+      <div className={clsx(inline ? "flex flex-wrap gap-2 items-end" : "space-y-4", !compact && "phone-form")}>
         {children}
         <div className={inline ? "" : "flex items-center gap-3"}>
           <Button type="submit" disabled={pending} variant={variant}>

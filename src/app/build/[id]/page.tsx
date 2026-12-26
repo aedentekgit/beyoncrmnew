@@ -1,8 +1,9 @@
 import { requireCrmOwner } from "@/lib/auth";
 import { aiAvailable } from "@/lib/ai";
-import { PLATFORM_DOMAIN } from "@/lib/crm";
+import { crmLocale, PLATFORM_DOMAIN } from "@/lib/crm";
 import { FREE_CUSTOM_CHANGES, plan } from "@/lib/plans";
 import { codeStudioOn, totalumEnabled } from "@/lib/totalum";
+import { showsBranding } from "@/components/runtime-shell";
 import { Workspace } from "@/components/build/workspace";
 import { CustomWorkspace } from "@/components/build/custom-workspace";
 import type { Crm, StudioApp } from "@/lib/types";
@@ -23,7 +24,7 @@ function studioApps(crm: Crm): StudioApp[] {
 export default async function BuildCrm({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pane?: string }> }) {
   const { id } = await params;
   const { pane } = await searchParams;
-  const { crm } = await requireCrmOwner(id);
+  const { crm, user } = await requireCrmOwner(id);
   const p = plan(crm.plan);
   if (crm.kind === "custom" && crm.app) {
     return (
@@ -36,7 +37,7 @@ export default async function BuildCrm({ params, searchParams }: { params: Promi
   const showStudio = codeStudioOn() || (apps.length > 0 && totalumEnabled());
   const host = crm.domains.find((d) => d.status === "verified")?.host ?? `${crm.slug}.${PLATFORM_DOMAIN}`;
   return (
-    <Workspace key={crm.id} aiOn={aiAvailable()} initialPane={pane === "studio" && showStudio ? "studio" : undefined}
+    <Workspace key={crm.id} aiOn={aiAvailable()} preview={{ me: user.name, currency: crmLocale(crm).currency, dateFormat: crmLocale(crm).dateFormat, branding: showsBranding(crm) }} initialPane={pane === "studio" && showStudio ? "studio" : undefined}
       crm={{ id: crm.id, name: crm.name, color: crm.color, slug: crm.slug, host, status: crm.status, schema: crm.schema, chat: crm.chat ?? [] }}
       plan={{ id: p.id, name: p.name, modules: p.limits.modules, canPublish: p.canPublish }}
       studio={showStudio ? { allowed: p.codeStudio, configured: totalumEnabled(), limit: p.studioApps, planName: p.name, apps } : undefined} />

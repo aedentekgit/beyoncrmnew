@@ -11,6 +11,7 @@ import { inferSheet, rowInput } from "@/lib/sheet-core";
 import { sameSchema } from "@/lib/schema-diff";
 import { mutate } from "@/lib/db";
 import { plan } from "@/lib/plans";
+import { count } from "@/lib/plans-core";
 import { template } from "@/lib/templates";
 import { SchemaZ } from "@/lib/schema-check";
 import type { ChatMessage, CrmRecord, CrmSchema } from "@/lib/types";
@@ -66,12 +67,12 @@ export async function createFromChat(input: z.infer<typeof StartZ>): Promise<{ i
   const crm = await createCrm(user, {
     name: name || gen.name,
     description: prompt.slice(0, 280),
-    color: t?.color ?? "#3355FF",
+    color: t?.color ?? "#131D4F",
     template: gen.source === "claude" ? "ai" : t!.id,
     schema: gen.schema,
   });
 
-  const mods = gen.schema.modules.map((x) => x.name);
+  const mods = gen.schema.modules.map((x) => x.name), free = plan("free").limits.modules;
   const chat: ChatMessage[] = [msg("user", prompt)];
   for (const x of answered) chat.push(msg("assistant", x.q), msg("user", x.a));
   chat.push(msg("assistant", [
@@ -80,7 +81,7 @@ export async function createFromChat(input: z.infer<typeof StartZ>): Promise<{ i
     "It's saved as a draft, so nothing is live yet. Look it over in the preview, and tell me what to change, like “Add a GST number to Companies”.",
   ].filter(Boolean).join(" ")));
   if (gen.dropped?.length) {
-    chat.push(msg("assistant", `You'd also need ${list(gen.dropped)}. The Free plan includes 3 modules, so a 4th module is on a paid plan. Upgrade and ask me to add it.`, "upgrade"));
+    chat.push(msg("assistant", `You'd also need ${list(gen.dropped)}. The Free plan includes ${count(free, "module")}, so more modules need a paid plan. Upgrade and ask me to add ${gen.dropped.length === 1 ? "it" : "them"}.`, "upgrade"));
   }
   await updateCrm(crm.id, (c) => { c.chat = chat; });
   await audit(crm.id, user.email, "crm.created", crm.name, { source: gen.source, via: "ai-builder" });
@@ -101,7 +102,8 @@ export async function chatChange(crmId: string, draft: { schema: CrmSchema; name
   if (!parsed.success) return { error: "The draft has a problem I can't work from. Check the Modules page and save it first." };
   const current = sanitizeSchema(parsed.data as CrmSchema);
   const p = plan(crm.plan);
-  const limit = p.limits.modules;
+  // A CRM that already has more (its plan or the plan's limits changed) can still be edited, just not grown.
+  const limit = Math.max(p.limits.modules, crm.schema.modules.length);
 
   const reply = async (answer: ChatMessage, schema?: CrmSchema) => {
     await updateCrm(crmId, (c) => {
@@ -128,7 +130,7 @@ export async function chatChange(crmId: string, draft: { schema: CrmSchema; name
     return { error: e instanceof z.ZodError ? "My answer didn't fit the builder. Try saying it another way." : (e as Error).message || "That didn't work. Try again." };
   }
   if (out.schema.modules.length > limit) {
-    await reply(msg("assistant", `That needs ${out.schema.modules.length} modules. The ${p.name} plan includes ${limit}, so module ${limit + 1} is on a paid plan. Upgrade to add it, or ask me to change one of your current modules instead.`, "upgrade"));
+    await reply(msg("assistant", `That needs ${out.schema.modules.length} modules. The ${p.name} plan includes ${p.limits.modules}. Upgrade to add more, or ask me to change one of your current modules instead.`, "upgrade"));
     return { chat: (await requireCrmOwner(crmId)).crm.chat, changed: false };
   }
   const next = sanitizeSchema(out.schema);
@@ -170,7 +172,7 @@ export async function createFromSheet(fd: FormData): Promise<{ id?: string; erro
   const { module, columns } = inferSheet(file.name, header, body);
   if (!module.fields.length) return { error: "No usable columns found. Check the first row holds the column names." };
   const name = String(fd.get("name") || "").trim().slice(0, 60) || `${module.name} CRM`;
-  const crm = await createCrm(user, { name, description: `Built from ${file.name.slice(0, 120)}`, color: "#3355FF", template: "sheet", schema: { modules: [module] } });
+  const crm = await createCrm(user, { name, description: `Built from ${file.name.slice(0, 120)}`, color: "#131D4F", template: "sheet", schema: { modules: [module] } });
 
   // Import rows with the same checks as a form. Rows that fail them are skipped and counted.
   const mod = crm.schema.modules[0];

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { superAdminEmail } from "@/lib/admin-token";
-import { SettingsTabs } from "@/components/settings-tabs";
+import { SettingsSections, SettingsTabs, SettingsTitle } from "@/components/settings-tabs";
 
 export const metadata = { title: { template: "%s · Settings · BeyonCRM", default: "Settings" } };
 
@@ -8,12 +8,11 @@ export const metadata = { title: { template: "%s · Settings · BeyonCRM", defau
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
   if (await superAdminEmail()) redirect("/admin/system");
   return (
-    <div className="page-w py-10">
-      <div className="eyebrow mb-2">Settings</div>
-      <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] mb-8">Your account</h1>
-      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[240px_minmax(0,1fr)] gap-6 md:gap-10 items-start">
-        <div className="min-w-0 md:sticky md:top-20"><SettingsTabs /></div>
-        <div className="min-w-0 space-y-6">{children}</div>
+    <div className="page-w pt-5 pb-16 max-md:pt-3 max-md:pb-8">
+      <SettingsTitle />
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)] gap-4 items-start">
+        <div className="min-w-0 lg:sticky lg:top-[76px] max-md:hidden"><SettingsTabs /></div>
+        <div className="min-w-0"><div className="space-y-4">{children}</div><SettingsSections /></div>
       </div>
     </div>
   );

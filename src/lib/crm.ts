@@ -5,7 +5,8 @@ import { decryptField, encryptField, isEncrypted, mask, randomToken } from "./cr
 import { ENCRYPTABLE, slugify } from "./templates";
 import { DEFAULT_LOCALE, formatDay, formatMoney, type Locale } from "./format";
 import { RATING_MAX, splitMulti } from "./records-core";
-import { MAX_FREE_CRMS, memberMatches } from "./saas-core";
+import { plan, planSettings } from "./plans";
+import { memberMatches } from "./saas-core";
 import type { Crm, CrmRecord, CrmSchema, Field, Module, SecuritySettings, User } from "./types";
 
 export const PLATFORM_DOMAIN = process.env.BEYONCRM_ROOT_DOMAIN || "beyoncrm.app";
@@ -65,7 +66,7 @@ export function crmsFor(user: User): Crm[] {
 export function createProblem(user: User): string | null {
   if (user.superAdmin) return "You're in super admin mode. A new CRM needs an owner, so create it from the customer's own account.";
   const free = read().crms.filter((c) => c.ownerId === user.id && c.plan === "free").length;
-  return free >= MAX_FREE_CRMS ? `Your account already has ${free} CRMs on the Free plan, which is the limit. Upgrade or delete one to build another.` : null;
+  return free >= planSettings().freeCrms ? `Your account already has ${free} CRM${free === 1 ? "" : "s"} on the Free plan, which is the limit. Upgrade or delete one to build another.` : null;
 }
 
 /** Who a new record belongs to: the person adding it, or the CRM's owner when a super admin adds it. */
@@ -119,7 +120,7 @@ export async function createCrm(owner: User, input: { name: string; description:
     template: input.template,
     plan: "free",
     status: "draft",
-    schema: sanitizeSchema(input.schema),
+    schema: sanitizeSchema({ ...input.schema, modules: input.schema.modules.slice(0, plan("free").limits.modules) }),
     versions: [],
     domains: [],
     members: [],

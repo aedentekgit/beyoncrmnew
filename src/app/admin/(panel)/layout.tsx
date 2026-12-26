@@ -1,12 +1,12 @@
-import { cookies } from "next/headers";
-import { LogOut, ShieldAlert } from "lucide-react";
 import { adminTwoFactor, requireAdmin } from "@/lib/admin";
 import { settingStatus } from "@/lib/config";
 import { paymentProvider } from "@/lib/billing";
-import { ADMIN_RAIL_COOKIE, AdminShell } from "@/components/admin-sidebar";
-import { AdminTopbar } from "@/components/admin-topbar";
-import { adminFont } from "@/components/admin-font";
+import { AdminHeader } from "@/components/admin-header";
+import "@/components/admin-font";
 import { adminLogout } from "../login/actions";
+
+/** Decided when a page is opened, never at build time: built without the admin login set, every admin page would stay "not found". */
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: { template: "%s · Admin · BeyonCRM", default: "Admin · BeyonCRM" },
@@ -14,36 +14,17 @@ export const metadata = {
 };
 
 /**
- * The product owner's console: a fixed ink sidebar grouped by job, and a cool light workspace.
- * It isn't linked from the app and has its own sign-in (/admin/login).
+ * The product owner's console: one bar on top, a bright workspace below, and details that open
+ * beside a list. It isn't linked from the app and has its own sign-in (/admin/login).
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const twoFactor = adminTwoFactor();
-  const missingKeys = (["RESEND_API_KEY", "TOTALUM_VCAAS_API_KEY"] as const)
-    .filter((k) => !settingStatus(k).source).length + (paymentProvider() ? 0 : 1)
+  const missing = (settingStatus("RESEND_API_KEY").source ? 0 : 1) + (paymentProvider() ? 0 : 1)
     + (settingStatus("GEMINI_API_KEY").source || settingStatus("ANTHROPIC_API_KEY").source ? 0 : 1);
-
   return (
-    <AdminShell email={admin.email} twoFactor={twoFactor} attention={missingKeys ? { "/integrations": missingKeys } : undefined}
-      initialCollapsed={(await cookies()).get(ADMIN_RAIL_COOKIE)?.value === "1"} logout={adminLogout}
-      className={`${adminFont.className} min-h-screen bg-[#f4f6fa] text-[#0f1730] antialiased`}>
-      <div className="min-w-0">
-        <AdminTopbar email={admin.email} />
-        {!twoFactor && (
-          <div className="border-b border-[#f1d9a6] bg-[#fff7e6] text-[#6b4a00]">
-            <div className="max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 py-2.5 text-[13.5px] flex flex-wrap items-center gap-x-2 gap-y-1">
-              <ShieldAlert className="size-4 shrink-0" />
-              <span>Anyone with your admin password can open this console.</span>
-              <span>Turn on two-factor: run <code className="font-mono text-[12.5px] bg-white/70 border border-[#f1d9a6] rounded px-1.5 py-0.5">npm run admin:setup</code></span>
-            </div>
-          </div>
-        )}
-        <main id="main" className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 py-7 sm:py-8">{children}</main>
-        <form action={adminLogout} className="md:hidden px-5 pb-8">
-          <button className="text-sm text-[#5b647a] inline-flex items-center gap-1.5"><LogOut className="size-4" /> Sign out of admin</button>
-        </form>
-      </div>
-    </AdminShell>
+    <div className="adm min-h-screen antialiased">
+      <AdminHeader email={admin.email} twoFactor={adminTwoFactor()} attention={missing ? { "/admin/integrations": missing } : {}} logout={adminLogout} />
+      <main id="main" className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 xl:px-8 pt-5 max-md:pt-2 pb-14 max-md:pb-[calc(112px+env(safe-area-inset-bottom))]">{children}</main>
+    </div>
   );
 }

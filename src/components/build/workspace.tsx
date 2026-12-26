@@ -4,14 +4,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
 import {
-  ArrowLeft, ArrowRight, Blocks, Briefcase, Building2, Check, ChevronRight, CloudCheck, Code2, CreditCard, ExternalLink, Eye, FileSpreadsheet, GraduationCap,
-  Home, LayoutTemplate, Loader2, Lock, MessageSquare, Palette, RotateCcw, Rocket, Settings, Sparkles, Stethoscope, Truck, Undo2, Users, X, Zap,
+  ArrowLeft, ArrowRight, Blocks, Briefcase, Building2, Check, Code2, ExternalLink, Eye, FileSpreadsheet, GraduationCap,
+  Home, LayoutTemplate, Loader2, Lock, MessageSquare, RotateCcw, Rocket, Sparkles, Stethoscope, Truck, Undo2, X, Zap,
 } from "lucide-react";
 import type { ChatMessage, CrmSchema, PlanId } from "@/lib/types";
 import type { BuildQuestion } from "@/lib/ai";
-import { Logo } from "../ui";
+import { inkOn } from "@/lib/brand-color";
 import { confirmDialog } from "../confirm-dialog";
 import { Preview } from "./preview";
+import type { PreviewContext } from "./preview-app";
 import { Bot, Composer, User } from "./chat-bits";
 import { Studio, type StudioSetup } from "./studio";
 import { SchemaEditor } from "./schema-editor";
@@ -25,6 +26,8 @@ export interface WorkspaceCrm {
   schema: CrmSchema; chat: ChatMessage[];
 }
 export interface WorkspacePlan { id: PlanId; name: string; modules: number; canPublish: boolean }
+
+const pill = "h-11 px-5 rounded-full text-[15px] font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors";
 
 type Pane = "chat" | "modules" | "preview" | "studio";
 
@@ -45,9 +48,11 @@ const EXAMPLES = [
   "A building materials wholesaler: contractor accounts, quotes, orders and reorder reminders.",
 ];
 
-export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initialPane, customOn }: {
+export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initialPane, customOn, preview }: {
   /** null: a new CRM that the chat is about to build. */
   crm: WorkspaceCrm | null; plan: WorkspacePlan; aiOn: boolean; prompt?: string; presetName?: string;
+  /** Who is signed in and how this CRM shows money and dates. */
+  preview: PreviewContext;
   /** New CRMs can also be built as a Custom CRM (Totalum). */
   customOn?: boolean;
   /** Code Studio for an existing CRM. */
@@ -57,7 +62,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
   const [pane, setPane] = useState<Pane>(initialPane === "studio" && crm && studio ? "studio" : "chat");
   const [schema, setSchema] = useState<CrmSchema | null>(crm?.schema ?? null);
   const [name, setName] = useState(crm?.name ?? presetName ?? "");
-  const [color, setColor] = useState(crm?.color ?? "#3355FF");
+  const [color, setColor] = useState(crm?.color ?? "#131D4F");
   const [status, setStatus] = useState(crm?.status ?? "draft");
   const [dirty, setDirty] = useState(false);
   const [sel, setSel] = useState<string | undefined>(crm?.schema.modules[0]?.id);
@@ -93,7 +98,7 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
   const upgrade = async (why: "modules" | "publish") => {
     const ok = await confirmDialog(why === "publish"
       ? { title: "Publishing needs a paid plan", body: `On ${plan.name} you can build and preview your CRM as a draft. Pick a plan to put it live for your team. Your draft stays as it is.`, confirmLabel: "See plans", tone: "default" }
-      : { title: `Module ${plan.modules + 1} is on paid plans`, body: `${plan.name} includes ${plan.modules} modules. Upgrade to add more; paid plans start with 10 modules.`, confirmLabel: "See plans", tone: "default" });
+      : { title: plan.canPublish ? "More modules need a bigger plan" : "More modules need a paid plan", body: `${plan.name} includes ${plan.modules} module${plan.modules === 1 ? "" : "s"}. Upgrade to add more.`, confirmLabel: "See plans", tone: "default" });
     if (ok) router.push(`${billing}?need=${why}`);
   };
 
@@ -130,114 +135,53 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
   const moduleCount = schema?.modules.length ?? 0;
 
   return (
-    <div className="h-dvh flex flex-col bg-[#f7f7f5] text-ink">
-      {/* Top bar */}
-      <header className="h-14 shrink-0 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 bg-white border-b border-black/[.07] relative z-10">
-        <Link href="/app" aria-label="Back to home" className="size-8 shrink-0 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-black/[.04] transition"><ArrowLeft className="size-4" /></Link>
-        <Link href="/app" className="max-sm:hidden shrink-0"><Logo className="!text-[20px]" /></Link>
-        <ChevronRight className="max-sm:hidden size-4 shrink-0 text-faint/70" />
-        <div className="min-w-0 flex items-center gap-2">
-          <span className="size-6 shrink-0 rounded-md grid place-items-center text-white text-[11.5px] font-semibold shadow-[inset_0_-1px_0_rgba(0,0,0,.15)]" style={{ background: color }}>{(name || "N").slice(0, 1).toUpperCase()}</span>
-          {crm ? (
-            <input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} maxLength={60} aria-label="CRM name"
-              className="min-w-0 w-[min(34vw,240px)] h-8 px-2 -ml-2 rounded-md bg-transparent text-[14.5px] font-semibold hover:bg-black/[.03] focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/30" />
-          ) : (
-            <span className="text-[14.5px] font-semibold truncate">{name || "New CRM"}</span>
-          )}
-          <span className={clsx("shrink-0 h-[22px] pl-1.5 pr-2 rounded-full text-[11.5px] font-medium inline-flex items-center gap-1.5 ring-1 ring-inset",
-            status === "live" ? "bg-mint-soft text-mint ring-mint/20" : "bg-amber-soft text-[#7a5200] ring-amber/25")}>
-            <span className={clsx("size-1.5 rounded-full", status === "live" ? "bg-mint" : "bg-amber")} />
-            {status === "live" ? "Live" : "Draft"}
-          </span>
+    <div className="h-dvh flex flex-col text-ink">
+      {/* Top bar: which CRM, what you're doing, and saving or publishing it */}
+      <header className="bg-white border-b border-[#dbe4ff] shrink-0 max-md:pt-[max(12px,env(safe-area-inset-top))] px-3 sm:px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        <Link href={crm ? `/app/crm/${crm.id}` : "/app"} aria-label={crm ? "Back to this CRM" : "Back to home"} title="Back" className="size-11 shrink-0 grid place-items-center rounded-full bg-[#eaf0ff] text-home hover:bg-[#dbe4ff]"><ArrowLeft className="size-5" /></Link>
+        <div className="min-w-0 flex items-center gap-3 max-lg:flex-1 max-sm:gap-2.5">
+          <span className="size-11 shrink-0 rounded-[14px] grid place-items-center text-[18px] font-medium" style={{ background: color, color: inkOn(color) }}>{(name || "N").slice(0, 1).toUpperCase()}</span>
+          <div className="min-w-0 flex-1">
+            {crm ? (
+              <input value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} maxLength={60} aria-label="CRM name" title="Click to rename"
+                className="block w-full lg:w-[240px] h-7 px-1.5 -ml-1.5 rounded-lg bg-transparent text-[17px] font-medium tracking-[-0.015em] truncate hover:bg-[#f0f4ff] focus:bg-[#f0f4ff] outline-none focus:ring-2 focus:ring-home-accent" />
+            ) : <div className="text-[17px] leading-7 font-medium tracking-[-0.015em] truncate">{name || "New CRM"}</div>}
+            <div className="flex items-center gap-2 text-[13.5px] text-muted whitespace-nowrap" aria-live="polite">
+              <span className={status === "live" ? "text-[#0a5c40] font-medium" : ""}>{status === "live" ? "Live" : "Draft"}</span>
+              {crm && <span className="max-sm:hidden inline-flex items-center gap-1.5">{saving ? <><Loader2 className="size-3.5 animate-spin" /> Saving</> : dirty ? <span className="text-[#7a4b00]">Unsaved changes</span> : <><Check className="size-3.5 text-[#0a7a5a]" /> Saved</>}</span>}
+            </div>
+          </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
-          {crm && (
-            <span className="max-md:hidden inline-flex items-center gap-1.5 text-[12.5px] text-muted mr-1" aria-live="polite">
-              {saving ? <><Loader2 className="size-3.5 animate-spin" /> Saving…</>
-                : dirty ? <><span className="size-1.5 rounded-full bg-amber" /> Unsaved changes</>
-                : <><CloudCheck className="size-3.5 text-mint" /> All changes saved</>}
-            </span>
-          )}
-          {crm && status === "live" && (
-            <Link href={`/s/${crm.slug}`} target="_blank" className="max-sm:hidden h-9 px-3 rounded-full border border-line-strong bg-white text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:bg-paper">
-              Open <ExternalLink className="size-3.5" />
-            </Link>
-          )}
-          <button type="button" onClick={saveDraft} disabled={!crm || saving || !dirty}
-            className="max-sm:hidden h-9 px-3.5 rounded-full border border-line-strong bg-white text-[13.5px] font-medium hover:bg-paper transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
-            Save draft
-          </button>
+        <nav aria-label="Builder" className="max-lg:order-last max-lg:w-full lg:mx-auto flex gap-0.5 rounded-full bg-[#eaf0ff] p-1">
+          <Switch icon={MessageSquare} on={pane === "chat"} onClick={() => setPane("chat")}>Chat</Switch>
+          <Switch icon={Blocks} on={pane === "modules"} onClick={() => setPane("modules")} disabled={!schema}>Fields</Switch>
+          <Switch icon={Eye} on={pane === "preview"} onClick={() => setPane("preview")} className="lg:hidden">Preview</Switch>
+          {crm && studio && <Switch icon={studio.allowed ? Code2 : Lock} on={pane === "studio"} onClick={() => setPane("studio")}>Code Studio</Switch>}
+        </nav>
+
+        <div className="flex items-center gap-2 max-lg:ml-auto">
+          {crm && status === "live" && <Link href={`/s/${crm.slug}`} target="_blank" className={clsx(pill, "max-md:hidden bg-[#eaf0ff] text-home hover:bg-[#dbe4ff]")}>Open <ExternalLink className="size-4" /></Link>}
+          {crm && dirty && <button type="button" onClick={saveDraft} disabled={saving} className={clsx(pill, "max-sm:hidden bg-[#eaf0ff] text-home hover:bg-[#dbe4ff] disabled:opacity-60")}>Save draft</button>}
           <button type="button" onClick={doPublish} disabled={!crm || saving}
-            className="h-9 pl-3 pr-3.5 rounded-full bg-ink text-white text-[13.5px] font-medium inline-flex items-center gap-1.5 shadow-[0_1px_2px_rgba(0,0,0,.2),inset_0_1px_0_rgba(255,255,255,.12)] hover:bg-ink-2 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
-            {saving ? <Loader2 className="size-4 animate-spin" /> : plan.canPublish ? <Rocket className="size-4" /> : <Lock className="size-3.5" />}
-            {status === "live" ? "Publish changes" : "Publish"}
+            className={clsx(pill, "bg-home text-white hover:bg-home-hover disabled:bg-[#e4ebff] disabled:text-[#55608a] disabled:cursor-not-allowed")}>
+            {saving ? <Loader2 className="size-4 animate-spin" /> : plan.canPublish ? <Rocket className="size-4" /> : <Lock className="size-4" />}
+            Publish{status === "live" && <span className="max-sm:hidden -ml-1">changes</span>}
           </button>
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 flex">
-        {/* Side menu: only what's needed to build a CRM */}
-        <nav className="max-md:hidden w-[224px] shrink-0 flex flex-col gap-0.5 border-r border-black/[.06] px-3 py-4 overflow-y-auto" aria-label="Builder">
-          <div className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-faint">Build</div>
-          <NavButton icon={Sparkles} active={pane === "chat"} onClick={() => setPane("chat")}>AI builder</NavButton>
-          <NavButton icon={Blocks} active={pane === "modules"} onClick={() => setPane("modules")} disabled={!schema}>Modules &amp; fields</NavButton>
-          {crm && studio && (
-            <NavButton icon={Code2} active={pane === "studio"} onClick={() => setPane("studio")}>
-              Code Studio
-              <span className={clsx("ml-auto h-[18px] px-1.5 rounded text-[10.5px] font-semibold inline-flex items-center gap-0.5", studio.allowed ? "bg-brand-soft text-brand" : "bg-black/[.05] text-muted")}>
-                {!studio.allowed && <Lock className="size-2.5" />} Pro
-              </span>
-            </NavButton>
-          )}
-          {crm && (
-            <>
-              <div className="px-2.5 pt-6 pb-2 text-[11px] font-semibold uppercase tracking-[.08em] text-faint">Manage</div>
-              <NavLink icon={Palette} href={`/app/crm/${crm.id}/branding`}>Branding</NavLink>
-              <NavLink icon={Users} href={`/app/crm/${crm.id}/team`}>Team &amp; access</NavLink>
-              <NavLink icon={CreditCard} href={billing}>Plan &amp; billing</NavLink>
-              <NavLink icon={Settings} href={`/app/crm/${crm.id}/general`}>Settings</NavLink>
-            </>
-          )}
-
-          <div className="mt-auto rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,.04)]">
-            <div className="flex items-center justify-between text-[12.5px]">
-              <span className="font-medium">{plan.name} plan</span>
-              <span className={clsx(moduleCount >= plan.modules ? "text-[#7a5200]" : "text-muted")}>{moduleCount}/{plan.modules} modules</span>
-            </div>
-            <div className="mt-2 h-1.5 rounded-full bg-black/[.06] overflow-hidden">
-              <div className={clsx("h-full rounded-full", moduleCount >= plan.modules ? "bg-amber" : "bg-brand")} style={{ width: `${Math.min(100, (moduleCount / plan.modules) * 100)}%` }} />
-            </div>
-            {!plan.canPublish && (
-              <>
-                <p className="mt-2.5 text-[12px] text-muted leading-snug">Free builds a draft with up to {plan.modules} modules. Publishing and module {plan.modules + 1} need a paid plan.</p>
-                <Link href={`${billing}?need=publish`} className="mt-2.5 h-8 w-full rounded-lg bg-brand text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-brand-ink">
-                  <Zap className="size-3.5" /> Upgrade
-                </Link>
-              </>
-            )}
-          </div>
-        </nav>
-
+      <div className="flex-1 min-h-0 flex gap-3 px-3 sm:px-5 pt-3 sm:pt-4 pb-3 sm:pb-5 max-md:p-0">
         {pane === "studio" && crm && studio ? (
-          <Studio crmId={crm.id} billing={billing} setup={studio} onExit={() => setPane("chat")} />
+          <div className="flex-1 min-w-0 flex rounded-[24px] overflow-hidden"><Studio crmId={crm.id} billing={billing} setup={studio} onExit={() => setPane("chat")} /></div>
         ) : (
           <>
-            {/* Middle: chat or the module editor */}
-            <main id="main" className={clsx("min-w-0 flex flex-col bg-white border-r border-black/[.06]",
+            {/* Left: the chat, or the fields by hand */}
+            <main id="main" className={clsx("min-w-0 shrink-0 flex flex-col rounded-[24px] max-md:rounded-none bg-white overflow-hidden",
               pane === "preview" ? "max-lg:hidden" : "max-lg:flex-1",
-              pane === "modules" ? "lg:w-[560px] xl:w-[620px]" : "lg:w-[440px] xl:w-[480px]", "shrink-0")}>
-              {/* Phone/tablet: switch panes here, since the side menu is hidden */}
-              <div className="lg:hidden flex gap-1 m-2 p-1 rounded-xl bg-black/[.04]">
-                {([["chat", "Chat", MessageSquare], ["modules", "Modules", Blocks], ["preview", "Preview", Eye], ...(crm && studio ? [["studio", "Studio", Code2]] as const : [])] as const).map(([p, l, I]) => (
-                  <button key={p} type="button" onClick={() => setPane(p)} disabled={p !== "chat" && p !== "studio" && !schema}
-                    className={clsx("flex-1 h-8 rounded-lg text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition disabled:opacity-40", pane === p ? "bg-white font-medium shadow-[0_1px_2px_rgba(15,23,42,.08)]" : "text-muted hover:text-ink")}>
-                    <I className="size-3.5" /> {l}
-                  </button>
-                ))}
-              </div>
+              pane === "modules" ? "lg:w-[560px] xl:w-[640px]" : "lg:w-[440px] xl:w-[520px]")}>
               {pane === "modules" && schema ? (
-                <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 bg-[#fbfbfa]">
+                <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
                   <SchemaEditor schema={schema} savedKeys={savedKeys} update={update} sel={sel} setSel={setSel}
                     limit={plan.modules} planName={plan.name} onLimit={() => upgrade("modules")} color={color} setColor={(c) => { setColor(c); setDirty(true); }} />
                 </div>
@@ -246,20 +190,21 @@ export function Workspace({ crm, plan, aiOn, prompt, presetName, studio, initial
                   onSchema={(s) => { setSchema(s); setDirty(false); setSel((cur) => (s.modules.some((m) => m.id === cur) ? cur : s.modules[0]?.id)); }}
                   onToast={setToast} />
               ) : (
-                <NewChat prompt={prompt} name={name} aiOn={aiOn} customOn={!!customOn} onBuilding={setBuilding} onChoosing={setChoosing} />
+                <NewChat freeModules={plan.modules} prompt={prompt} name={name} aiOn={aiOn} customOn={!!customOn} onBuilding={setBuilding} onChoosing={setChoosing} />
               )}
             </main>
 
-            {/* Right: live preview */}
-            <section className={clsx("flex-1 min-w-0", pane === "preview" ? "max-lg:block" : "max-lg:hidden")}>
-              <Preview schema={schema} name={name} color={color} sel={sel} onSelect={setSel} host={host} state={building ? "building" : choosing ? "choosing" : "empty"} />
+            {/* Right: the CRM as your team will see it */}
+            <section aria-label="Live preview" className={clsx("flex-1 min-w-0 rounded-[24px] max-md:rounded-none bg-white overflow-hidden", pane === "preview" ? "max-lg:block" : "max-lg:hidden")}>
+              <Preview schema={schema} name={name} color={color} sel={sel} onSelect={setSel} host={host} ctx={preview} state={building ? "building" : choosing ? "choosing" : "empty"}
+                aside={<PlanMeter plan={plan} used={moduleCount} href={`${billing}?need=${plan.canPublish ? "modules" : "publish"}`} />} />
             </section>
           </>
         )}
       </div>
 
       {toast && (
-        <div role="status" className={clsx("fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,520px)] flex items-center gap-3 rounded-xl px-4 py-3 text-[13.5px] shadow-[0_12px_30px_-10px_rgba(0,0,0,.35)]",
+        <div role="status" className={clsx("fixed bottom-7 left-1/2 -translate-x-1/2 z-50 max-w-[min(92vw,560px)] flex items-center gap-3 rounded-full px-5 py-3.5 text-[15px] shadow-[0_12px_30px_-10px_rgba(0,0,0,.35)]",
           toast.tone === "ok" ? "bg-ink text-white" : "bg-coral text-white")}>
           {toast.tone === "ok" ? <Check className="size-4 shrink-0" /> : <X className="size-4 shrink-0" />}
           <span>{toast.text}</span>
@@ -322,22 +267,22 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="h-12 shrink-0 px-4 flex items-center justify-between border-b border-line">
-        <PaneTitle />
+      <div className="shrink-0 px-5 sm:px-6 pt-5 pb-3 flex items-center justify-between">
+        <h2 className="text-[18px] tracking-[-0.02em]">What should change?</h2>
         {chat.length > 0 && (
-          <button type="button" className="text-[12px] text-muted hover:text-ink inline-flex items-center gap-1 cursor-pointer"
+          <button type="button" className="h-9 px-3 -mr-2 rounded-full text-[14px] text-muted hover:text-ink hover:bg-paper inline-flex items-center gap-1.5 cursor-pointer"
             onClick={async () => {
               if (!(await confirmDialog({ title: "Clear the conversation?", body: "Only the chat is cleared. Your CRM and its draft stay as they are.", confirmLabel: "Clear chat", tone: "default" }))) return;
               await clearChat(crm.id);
               setChat([]);
               setUndo(undefined);
             }}>
-            <RotateCcw className="size-3" /> Clear chat
+            <RotateCcw className="size-4" /> Clear
           </button>
         )}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-5 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 space-y-5">
         {chat.length === 0 && !sending && (
           <Bot>Your CRM is ready to shape. Tell me what to change, and I&rsquo;ll update the draft. Nothing goes live until you publish.</Bot>
         )}
@@ -345,12 +290,12 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
           <Bot key={m.id} tone={m.tone}>
             {m.text}
             {m.tone === "upgrade" && (
-              <Link href={`${billing}?need=modules`} className="mt-2.5 h-8 px-3 rounded-lg bg-brand text-white text-[12.5px] font-medium inline-flex items-center gap-1.5 hover:bg-brand-ink">
+              <Link href={`${billing}?need=modules`} className="mt-3 w-fit h-10 px-4 rounded-full bg-home text-white text-[14.5px] font-medium flex items-center gap-1.5 hover:bg-home-hover">
                 <Zap className="size-3.5" /> See plans
               </Link>
             )}
             {undo?.afterId === m.id && (
-              <button type="button" onClick={undoLast} className="mt-2 flex items-center gap-1 text-[12.5px] text-muted hover:text-ink cursor-pointer"><Undo2 className="size-3.5" /> Undo this change</button>
+              <button type="button" onClick={undoLast} className="mt-2.5 h-9 px-3.5 rounded-full bg-[#eaf0ff] flex items-center gap-1.5 text-[14px] font-medium hover:bg-[#dbe4ff] cursor-pointer"><Undo2 className="size-4" /> Undo this change</button>
             )}
           </Bot>
         ))}
@@ -363,18 +308,18 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
         <div ref={end} />
       </div>
 
-      <div className="shrink-0 p-3 sm:p-4 border-t border-line bg-white">
+      <div className="shrink-0 p-4 sm:p-5 pt-3 sm:pt-3 max-md:pb-[max(16px,env(safe-area-inset-bottom))]">
         {!sending && chat.length < 6 && (
-          <div className="flex gap-1.5 overflow-x-auto pb-2 [scrollbar-width:none]">
+          <div className="flex gap-1.5 overflow-x-auto pb-3 [scrollbar-width:none]">
             {ideas.map((x) => (
               <button key={x} type="button" onClick={() => setText(x)} disabled={!aiOn}
-                className="shrink-0 h-7 px-2.5 rounded-full border border-line bg-white text-[12px] text-ink-2 hover:text-brand-ink hover:border-brand/40 transition cursor-pointer disabled:opacity-50">{x}</button>
+                className="shrink-0 h-9 px-3.5 rounded-full bg-[#eaf0ff] text-[14px] text-ink hover:bg-[#dbe4ff] cursor-pointer disabled:opacity-60">{x}</button>
             ))}
           </div>
         )}
-        {error && <p role="alert" className="mb-2 text-[13px] text-coral">{error}</p>}
+        {error && <p role="alert" className="mb-2 text-[14px] text-coral">{error}</p>}
         <Composer value={text} onChange={setText} onSend={() => send()} disabled={!!sending}
-          placeholder={aiOn ? "Ask for a change, e.g. “Add a follow-up date to Leads”" : "AI isn't connected yet. Use Modules & fields to edit by hand."} />
+          placeholder={aiOn ? "Ask for a change, e.g. “Add a follow-up date to Leads”" : "AI isn't connected yet. Use Fields to edit by hand."} />
       </div>
     </div>
   );
@@ -382,8 +327,8 @@ function Chat({ crm, aiOn, schema, draft, billing, onSchema, onToast }: {
 
 // ---- Chat for a new CRM: describe → quick questions → build ----------------------------------
 
-function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing }: {
-  prompt?: string; name: string; aiOn: boolean; customOn: boolean; onBuilding: (b: boolean) => void; onChoosing: (b: boolean) => void;
+function NewChat({ freeModules, prompt: initial, name, aiOn, customOn, onBuilding, onChoosing }: {
+  freeModules: number; prompt?: string; name: string; aiOn: boolean; customOn: boolean; onBuilding: (b: boolean) => void; onChoosing: (b: boolean) => void;
 }) {
   const router = useRouter();
   const [prompt, setPrompt] = useState(initial?.trim() || "");
@@ -423,7 +368,8 @@ function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing
     asked.current = true;
     getQuestions(prompt).then((r) => { setQs(r.questions); setAiError(r.error); }).catch(() => setQs([]));
   }, [phase, prompt]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [answers.length, qs, phase, error]);
+  // Follow the conversation, but let the welcome screen start at its top.
+  useEffect(() => { if (phase !== "describe") end.current?.scrollIntoView({ block: "end" }); }, [answers.length, qs, phase, error]);
 
   const build = async (all: { q: string; a: string }[], how: "quick" | "custom" = "quick") => {
     setKind(how);
@@ -452,40 +398,36 @@ function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="h-12 shrink-0 px-4 flex items-center gap-3 border-b border-line">
-        <PaneTitle />
+      <div className="shrink-0 px-5 sm:px-6 pt-5 pb-2">
         <Steps at={phase === "describe" ? 0 : phase === "questions" ? 1 : 2} />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-5 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 space-y-5">
         {phase === "describe" && !prompt ? (
-          <div className="pt-2 sm:pt-6">
-            <span className="size-11 rounded-2xl bg-gradient-to-br from-brand to-[#7b61ff] text-white grid place-items-center shadow-[0_10px_24px_-10px_rgba(51,85,255,.7)]"><Sparkles className="size-5" /></span>
-            <h2 className="mt-4 text-[22px] leading-tight font-semibold tracking-[-0.02em]">What should your CRM do?</h2>
-            <p className="mt-2 text-[14px] text-muted leading-relaxed">Describe your business and how your team works. I&rsquo;ll ask two or three quick questions, then build it. Nothing goes live until you publish.</p>
-            <div className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-faint"><span className={clsx("size-1.5 rounded-full", aiOn ? "bg-mint" : "bg-amber")} />{aiOn ? "Drafted by AI" : "Template match mode"}</div>
-            <div className="mt-6 text-[11px] font-semibold uppercase tracking-[.08em] text-faint">Start from an example</div>
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <div className="pt-3 sm:pt-5">
+            <h2 className="text-[28px] sm:text-[32px] leading-[1.1] tracking-[-0.035em]">What should your CRM do?</h2>
+            <p className="mt-2.5 text-[15.5px] text-muted leading-relaxed">Tell me about your business and how your team works. I&rsquo;ll ask two or three quick questions, then build it.</p>
+            {!aiOn && <p className="mt-3 rounded-[16px] bg-[#fff4dc] px-4 py-3 text-[14.5px] leading-snug text-[#6b4200]">The AI isn&rsquo;t connected yet, so I&rsquo;ll use the template closest to what you write.</p>}
+            <h3 className="mt-7 text-[15px] font-medium">Start from an example</h3>
+            <div className="mt-3 flex flex-wrap gap-2">
               {STARTERS.map(({ icon: I, label, text: full }) => (
-                <button key={label} type="button" onClick={() => setText(full)}
-                  className={clsx("group flex items-center gap-2.5 rounded-xl border bg-white px-3 py-2.5 text-left text-[13.5px] transition cursor-pointer",
-                    text === full ? "border-brand/50 ring-2 ring-brand/10" : "border-line hover:border-brand/35 hover:shadow-[0_6px_16px_-10px_rgba(15,23,42,.35)]")}>
-                  <span className="size-7 shrink-0 rounded-lg bg-paper text-ink-2 grid place-items-center group-hover:bg-brand-soft group-hover:text-brand transition"><I className="size-3.5" /></span>
-                  <span className="font-medium truncate">{label}</span>
+                <button key={label} type="button" onClick={() => setText(full)} aria-pressed={text === full}
+                  className={clsx("h-11 pl-3.5 pr-4 rounded-full inline-flex items-center gap-2 text-[15px] cursor-pointer transition-colors", text === full ? "bg-home text-white" : "bg-[#eaf0ff] hover:bg-[#dbe4ff]")}>
+                  <I className={clsx("size-[18px]", text === full ? "text-white" : "text-home-link")} /> {label}
                 </button>
               ))}
             </div>
-            <div className="mt-5 text-[11px] font-semibold uppercase tracking-[.08em] text-faint">Or start from your spreadsheet</div>
+            <h3 className="mt-7 text-[15px] font-medium">Or bring your spreadsheet</h3>
             <input ref={sheet} type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void fromSheet(e.target.files?.[0])} />
             <button type="button" onClick={() => sheet.current?.click()} disabled={sheetBusy}
-              className="mt-2.5 w-full flex items-center gap-3 rounded-xl border border-dashed border-line-strong bg-white px-3.5 py-3 text-left transition cursor-pointer hover:border-brand/45 hover:bg-brand-soft/40 disabled:opacity-60 disabled:cursor-wait">
-              <span className="size-8 shrink-0 rounded-lg bg-mint-soft text-mint grid place-items-center">{sheetBusy ? <Loader2 className="size-4 animate-spin" /> : <FileSpreadsheet className="size-4" />}</span>
+              className="mt-3 w-full flex items-center gap-3.5 rounded-[20px] border-2 border-dashed border-[#b9c8ff] px-4 py-3.5 text-left cursor-pointer hover:bg-paper disabled:opacity-60 disabled:cursor-wait">
+              <span className="size-11 shrink-0 rounded-[14px] bg-[#ddf5e8] text-[#0a5c40] grid place-items-center">{sheetBusy ? <Loader2 className="size-5 animate-spin" /> : <FileSpreadsheet className="size-5" />}</span>
               <span className="min-w-0">
-                <span className="block text-[13.5px] font-medium">{sheetBusy ? "Building from your sheet…" : "Upload a CSV"}</span>
-                <span className="block text-[12px] text-muted">Columns become fields and rows become records. From Excel or Google Sheets, save as CSV.</span>
+                <span className="block text-[15px] font-medium">{sheetBusy ? "Building from your sheet" : "Upload a CSV file"}</span>
+                <span className="block text-[14px] text-muted leading-snug">Columns become fields, rows become records. Excel and Google Sheets can save as CSV.</span>
               </span>
             </button>
-            {sheetError && <p role="alert" className="mt-2 text-[12.5px] text-coral">{sheetError}</p>}
+            {sheetError && <p role="alert" className="mt-2.5 text-[14px] text-coral">{sheetError}</p>}
           </div>
         ) : (
           <Bot>Hi! Describe your business and how your team works. I&rsquo;ll ask a few quick questions, then build your CRM. You&rsquo;ll see it on the right and can change anything before it goes live.</Bot>
@@ -499,31 +441,25 @@ function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing
         ))}
 
         {current && qs && (
-          <div className="rounded-2xl border border-line bg-white shadow-[0_12px_32px_-18px_rgba(15,23,42,.35)] p-4 sm:p-5">
-            <div className="flex items-center gap-3">
-              <span className="text-[12px] font-medium text-muted">Question {answers.length + 1} of {qs.length}</span>
-              <span className="ml-auto flex gap-1">
-                {qs.map((_, i) => <span key={i} className={clsx("h-1 w-5 rounded-full transition-colors", i <= answers.length ? "bg-brand" : "bg-black/[.08]")} />)}
-              </span>
-            </div>
-            <div className="mt-2 font-semibold text-[15.5px] leading-snug">{current.q}</div>
-            <div className="mt-3 space-y-1.5">
-              {current.options.map((o, i) => (
+          <div className="rounded-[22px] bg-paper p-4 sm:p-5">
+            <p className="text-[14px] text-muted">Question {answers.length + 1} of {qs.length}</p>
+            <h3 className="mt-1 text-[18px] font-medium leading-snug tracking-[-0.015em]">{current.q}</h3>
+            <div className="mt-4 space-y-2">
+              {current.options.map((o) => (
                 <button key={o} type="button" onClick={() => answer(o)}
-                  className="w-full flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 text-left text-[14px] hover:bg-brand-soft/50 hover:border-brand/20 transition cursor-pointer group">
-                  <span className="size-6 shrink-0 rounded-md border border-line grid place-items-center text-[12px] text-muted group-hover:border-brand/40 group-hover:text-brand">{i + 1}</span>
-                  {o}
+                  className="group w-full min-h-12 flex items-center justify-between gap-3 rounded-[16px] bg-white px-4 py-2.5 text-left text-[15px] cursor-pointer ring-1 ring-transparent hover:ring-home-link">
+                  {o} <ArrowRight className="size-4 shrink-0 text-[#8b97c2] group-hover:text-home-link" />
                 </button>
               ))}
-              <form onSubmit={(e) => { e.preventDefault(); if (own.trim()) answer(own.trim()); }} className="flex items-center gap-3 px-2.5 py-1">
-                <span className="size-6 shrink-0 rounded-md border border-line grid place-items-center text-[12px] text-muted">{current.options.length + 1}</span>
-                <input value={own} onChange={(e) => setOwn(e.target.value)} maxLength={300} placeholder="Describe in your own words…" aria-label="Your own answer"
-                  className="flex-1 h-9 rounded-lg border border-line px-3 text-[14px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+              <form onSubmit={(e) => { e.preventDefault(); if (own.trim()) answer(own.trim()); }} className="flex gap-2">
+                <input value={own} onChange={(e) => setOwn(e.target.value)} maxLength={300} placeholder="Or type your own answer" aria-label="Your own answer"
+                  className="flex-1 min-w-0 h-12 rounded-[16px] border border-line-strong bg-white px-4 text-[15px] outline-none focus:border-home-link focus:ring-4 focus:ring-home-link/15" />
+                {own.trim() && <button type="submit" className="h-12 px-5 rounded-[16px] bg-home text-white text-[15px] font-medium cursor-pointer hover:bg-home-hover">Next</button>}
               </form>
             </div>
-            <div className="mt-3 pt-3 border-t border-line flex justify-end gap-4 text-[13px]">
-              <button type="button" onClick={() => finish(answers)} className="text-muted hover:text-ink cursor-pointer">Skip all and build</button>
-              <button type="button" onClick={() => answer("")} className="text-muted hover:text-ink cursor-pointer">Skip</button>
+            <div className="mt-3 flex justify-between text-[14.5px]">
+              <button type="button" onClick={() => answer("")} className="h-10 px-3 -ml-3 rounded-full text-muted hover:text-ink hover:bg-white cursor-pointer">Skip this one</button>
+              <button type="button" onClick={() => finish(answers)} className="h-10 px-3 -mr-3 rounded-full font-medium text-home-link hover:bg-white cursor-pointer">Skip all and build</button>
             </div>
           </div>
         )}
@@ -534,12 +470,12 @@ function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing
             <BuildChoice tone="quick" icon={Zap} title="Quick CRM" tag="Ready in seconds" badge="Recommended"
               text="A ready-to-use CRM that runs in BeyonCRM. Shape it any time by chat or by hand."
               points={["Modules, fields and a sales pipeline", "Team roles, security and audit log built in", "Change it instantly, publish when ready"]}
-              free="Free: up to 3 modules" cta="Build Quick CRM" onClick={() => void build(answers, "quick")} />
+              free={`Free: up to ${freeModules} module${freeModules === 1 ? "" : "s"}`} cta="Build Quick CRM" onClick={() => void build(answers, "quick")} />
             <BuildChoice tone="custom" icon={Code2} title="Custom CRM" tag="A few minutes"
               text="The AI writes a complete CRM app just for you, with any screen or workflow you describe."
               points={["Dashboards, calendars, portals, anything", "Change it by chat, with versions to go back", "Its own sign-in, database and web address"]}
               free="Free: first version + 2 changes" cta="Build Custom CRM" onClick={() => void build(answers, "custom")} />
-            <p className="px-1 text-[12px] text-faint">Not sure? Start with Quick CRM. You can build a Custom CRM later.</p>
+            <p className="px-1 text-[14px] text-muted">Not sure? Start with Quick CRM. You can build a Custom CRM later.</p>
           </div>
         )}
         {phase === "building" && (
@@ -548,20 +484,20 @@ function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing
         {error && (
           <Bot tone="error">
             {error}
-            <button type="button" onClick={() => (customOn ? (setError(undefined), setPhase("choose")) : void build(answers))} className="mt-2 flex items-center gap-1 text-[12.5px] font-medium text-ink hover:underline cursor-pointer"><RotateCcw className="size-3.5" /> Try again</button>
+            <button type="button" onClick={() => (customOn ? (setError(undefined), setPhase("choose")) : void build(answers))} className="mt-2.5 h-9 px-3.5 rounded-full bg-white flex items-center gap-1.5 text-[14px] font-medium text-ink cursor-pointer"><RotateCcw className="size-4" /> Try again</button>
           </Bot>
         )}
         <div ref={end} />
       </div>
 
       {phase === "describe" && (
-        <div className="shrink-0 p-3 sm:p-4 border-t border-line bg-white">
-          <div className="flex gap-1.5 pb-2.5">
+        <div className="shrink-0 p-4 sm:p-5 pt-3 sm:pt-3">
+          <div className="flex gap-1.5 pb-3">
             <button type="button" onClick={() => { setText(EXAMPLES[ex % EXAMPLES.length]); setEx((i) => i + 1); }}
-              className="h-7 px-2.5 rounded-full border border-line bg-white text-[12px] text-ink-2 hover:text-brand-ink hover:border-brand/40 transition inline-flex items-center gap-1 cursor-pointer">
-              <Sparkles className="size-3" /> Inspire me
+              className="h-10 px-4 rounded-full text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink inline-flex items-center gap-2 cursor-pointer">
+              <Sparkles className="size-4 text-home-link" /> Inspire me
             </button>
-            <Link href="/app#templates" className="h-7 px-2.5 rounded-full border border-line bg-white text-[12px] text-ink-2 hover:text-brand-ink hover:border-brand/40 transition inline-flex items-center gap-1"><LayoutTemplate className="size-3" /> Start from a template</Link>
+            <Link href="/app/templates" className="h-10 px-4 rounded-full text-[14.5px] text-ink-2 hover:bg-paper hover:text-ink inline-flex items-center gap-2"><LayoutTemplate className="size-4 text-home-link" /> Pick a template</Link>
           </div>
           <Composer value={text} onChange={setText} rows={3} placeholder="e.g. A dental clinic: patients, appointments, treatments and payments"
             onSend={() => { if (text.trim().length >= 12) { setPrompt(text.trim()); setText(""); setPhase("questions"); } }}
@@ -574,29 +510,37 @@ function NewChat({ prompt: initial, name, aiOn, customOn, onBuilding, onChoosing
 
 // ---- Small pieces --------------------------------------------------------------------------------
 
-function PaneTitle() {
-  return (
-    <span className="text-[13.5px] font-semibold inline-flex items-center gap-2">
-      <span className="size-6 rounded-md bg-brand-soft text-brand grid place-items-center"><Sparkles className="size-3.5" /></span> AI builder
-    </span>
-  );
-}
-
-/** Describe → Questions → Build, so people know how far along they are. */
+/** Describe, Questions, Build: how far along a new CRM is. */
 function Steps({ at }: { at: number }) {
   return (
-    <ol className="ml-auto flex items-center gap-1.5 text-[11.5px]" aria-label="Steps">
+    <ol className="grid grid-cols-3 gap-2 text-[14px]" aria-label="Steps">
       {["Describe", "Questions", "Build"].map((l, i) => (
-        <li key={l} className="flex items-center gap-1.5" aria-current={i === at ? "step" : undefined}>
-          {i > 0 && <span className={clsx("h-px w-3", i <= at ? "bg-brand/50" : "bg-line-strong")} />}
-          <span className={clsx("size-[18px] rounded-full grid place-items-center text-[10px] font-semibold transition-colors",
-            i < at ? "bg-brand text-white" : i === at ? "bg-brand-soft text-brand ring-1 ring-brand/30" : "bg-black/[.05] text-faint")}>
-            {i < at ? <Check className="size-2.5" strokeWidth={3} /> : i + 1}
-          </span>
-          <span className={clsx("max-sm:hidden", i === at ? "font-medium text-ink" : "text-faint")}>{l}</span>
+        <li key={l} aria-current={i === at ? "step" : undefined} className={i === at ? "font-medium text-ink" : "text-muted"}>
+          <span aria-hidden className={clsx("block h-1.5 rounded-full mb-2 transition-colors", i <= at ? "bg-home" : "bg-[#dbe4ff]")} />{i + 1}. {l}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** One choice of the switch in the top bar. */
+function Switch({ icon: I, on, onClick, disabled, className, children }: { icon: typeof Sparkles; on: boolean; onClick: () => void; disabled?: boolean; className?: string; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={on} title={disabled ? "Ready once your CRM is built" : undefined}
+      className={clsx("max-lg:flex-1 h-10 max-lg:h-11 px-5 rounded-full inline-flex items-center justify-center gap-2 text-[15px] whitespace-nowrap cursor-pointer transition-colors disabled:cursor-not-allowed disabled:text-[#6f7aa3]", on ? "bg-ink text-white font-medium" : "text-ink-2 enabled:hover:bg-paper", className)}>
+      <I className="size-[17px]" /> {children}
+    </button>
+  );
+}
+
+/** How much of the plan this CRM uses, and the way to more. */
+function PlanMeter({ plan, used, href }: { plan: WorkspacePlan; used: number; href: string }) {
+  const full = used >= plan.modules;
+  return (
+    <div className="flex items-center gap-3 text-[14px]">
+      <span className="max-xl:hidden text-muted whitespace-nowrap" title={plan.canPublish ? undefined : `Free builds a draft with up to ${plan.modules} modules. Publishing needs a paid plan.`}>{plan.name} plan, <span className={full ? "text-[#7a4b00] font-medium" : ""}>{used} of {plan.modules} modules</span></span>
+      {(full || !plan.canPublish) && <Link href={href} className="h-9 px-4 rounded-full bg-[#eaf0ff] text-[#1c36b0] font-medium inline-flex items-center gap-1.5 whitespace-nowrap hover:bg-[#dbe4ff]"><Zap className="size-4" /> Upgrade</Link>}
+    </div>
   );
 }
 
@@ -606,58 +550,38 @@ function BuildChoice({ tone, icon: I, title, tag, badge, text, points, free, cta
 }) {
   const custom = tone === "custom";
   return (
-    <div className={clsx("rounded-2xl p-px transition-shadow hover:shadow-[0_14px_34px_-18px_rgba(15,23,42,.45)]",
-      custom ? "bg-gradient-to-br from-[#7c3aed]/45 via-brand/25 to-transparent" : "bg-line")}>
-      <div className="rounded-[15px] bg-white p-4">
+    <div className="rounded-[22px] bg-paper">
+      <div className="p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <span className={clsx("size-10 shrink-0 rounded-xl grid place-items-center",
-            custom ? "bg-gradient-to-br from-[#7c3aed] to-brand text-white" : "bg-brand-soft text-brand")}>
+          <span className={clsx("size-11 shrink-0 rounded-[14px] grid place-items-center",
+            custom ? "bg-ink text-white" : "bg-home text-white")}>
             <I className="size-[18px]" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-semibold text-[15px]">{title}</span>
-              {badge && <span className="h-5 px-1.5 rounded-md bg-mint-soft text-mint text-[11px] font-semibold inline-flex items-center">{badge}</span>}
-              <span className="ml-auto text-[11.5px] text-faint">{tag}</span>
+              <span className="font-semibold text-[17px]">{title}</span>
+              {badge && <span className="h-6 px-2.5 rounded-full bg-[#ddf5e8] text-[#0a5c40] text-[13px] font-medium inline-flex items-center">{badge}</span>}
+              <span className="ml-auto text-[13.5px] text-muted">{tag}</span>
             </div>
-            <p className="mt-0.5 text-[13px] text-muted leading-snug">{text}</p>
+            <p className="mt-0.5 text-[14.5px] text-muted leading-snug">{text}</p>
           </div>
         </div>
-        <ul className="mt-3 space-y-1.5 pl-[52px]">
+        <ul className="mt-3 space-y-1.5 pl-[56px]">
           {points.map((p) => (
-            <li key={p} className="flex items-start gap-2 text-[13px]">
-              <Check className={clsx("size-3.5 mt-[3px] shrink-0", custom ? "text-[#7c3aed]" : "text-brand")} /> {p}
+            <li key={p} className="flex items-start gap-2 text-[14.5px]">
+              <Check className={clsx("size-3.5 mt-[3px] shrink-0", "text-home-link")} /> {p}
             </li>
           ))}
         </ul>
-        <div className="mt-4 pl-[52px] flex flex-wrap items-center gap-3">
-          <span className="text-[12px] text-muted">{free}</span>
+        <div className="mt-4 pl-[56px] flex flex-wrap items-center gap-3">
+          <span className="text-[14px] text-muted">{free}</span>
           <button type="button" onClick={onClick}
-            className={clsx("ml-auto h-9 pl-3.5 pr-3 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors",
-              custom ? "bg-white border border-line-strong text-ink hover:bg-paper" : "bg-ink text-white hover:bg-ink-2")}>
+            className={clsx("ml-auto h-11 px-5 rounded-full text-[15px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors",
+              custom ? "bg-white text-ink hover:bg-[#eaf0ff]" : "bg-home text-white hover:bg-home-hover")}>
             {cta} <ArrowRight className="size-3.5" />
           </button>
         </div>
       </div>
     </div>
-  );
-}
-
-function NavButton({ icon: I, active, onClick, disabled, children }: { icon: typeof Sparkles; active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-current={active ? "page" : undefined}
-      className={clsx("w-full h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-[13.5px] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-        active ? "bg-white text-ink font-medium shadow-[0_1px_2px_rgba(15,23,42,.06),0_0_0_1px_rgba(15,23,42,.05)]" : "text-ink-2 hover:bg-black/[.04]")}>
-      <I className={clsx("size-4", active && "text-brand")} /> {children}
-    </button>
-  );
-}
-
-function NavLink({ icon: I, href, children }: { icon: typeof Sparkles; href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="group h-9 px-2.5 rounded-lg flex items-center gap-2.5 text-[13.5px] text-ink-2 hover:bg-black/[.04] hover:text-ink transition">
-      <I className="size-4 text-muted group-hover:text-ink transition" /> {children}
-      <ArrowRight className="ml-auto size-3.5 text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
-    </Link>
   );
 }

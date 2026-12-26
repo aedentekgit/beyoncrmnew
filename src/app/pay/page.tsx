@@ -4,6 +4,7 @@ import { config } from "@/lib/config";
 import { getCrm } from "@/lib/crm";
 import { paddleEnabled, paddleSandbox } from "@/lib/paddle";
 import { Logo } from "@/components/ui";
+import "@/components/admin-font";
 import { PaddleCheckout } from "@/components/paddle-checkout";
 
 export const metadata = { title: "Checkout", robots: { index: false, follow: false } };
@@ -22,10 +23,10 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ _p
   const back = crm && (role === "owner" || role === "admin") ? `/app/crm/${crm.id}/billing` : "/app";
 
   return (
-    <div className="min-h-screen grid place-items-center bg-paper px-4">
-      <div className="w-full max-w-md card p-8">
+    <div className="day grid place-items-center px-4 py-10">
+      <div className="w-full max-w-[480px] rounded-[30px] bg-white p-8 sm:p-10">
         <div className="flex justify-center mb-6"><Logo /></div>
-        {crm && <p className="text-center text-sm text-muted mb-6">Upgrading <b className="text-ink font-medium">{crm.name}</b></p>}
+        {crm && <p className="text-center text-[15.5px] text-muted mb-6">Upgrading <b className="text-ink font-medium">{crm.name}</b></p>}
         <PaddleCheckout token={config("PADDLE_CLIENT_TOKEN")!} sandbox={paddleSandbox()} transactionId={_ptxn} email={user.email}
           successUrl={`${back}${back.includes("billing") ? "?status=success" : ""}`} backUrl={back} />
       </div>

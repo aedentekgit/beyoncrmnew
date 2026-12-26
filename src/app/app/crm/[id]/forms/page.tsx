@@ -24,7 +24,7 @@ export default async function Forms({ params }: { params: Promise<{ id: string }
       <div className="space-y-6 min-w-0">
         {crm.status !== "live" && <Notice tone="amber">Forms start taking entries once this CRM is published.</Notice>}
         <section className="card">
-          <div className="px-6 py-4 border-b border-line flex items-center gap-2"><h2 className="font-semibold">Forms</h2><span className="text-sm text-muted">{forms.length}</span></div>
+          <div className="px-6 py-4 border-b border-line flex items-center gap-2"><h2 className="font-semibold">Forms</h2><span className="text-[14.5px] text-muted">{forms.length}</span></div>
           {forms.length === 0 ? (
             <div className="p-6"><Empty icon={<FileInput className="size-5" />} title="No forms yet" body="Create a form below and put it on your website. Each entry becomes a record in your CRM." /></div>
           ) : (
@@ -38,9 +38,9 @@ export default async function Forms({ params }: { params: Promise<{ id: string }
                       <span className="font-medium">{f.title}</span>
                       <Badge tone={f.enabled ? "mint" : "neutral"}>{f.enabled ? "On" : "Paused"}</Badge>
                       <Badge tone="neutral">{mod?.name ?? f.module}</Badge>
-                      <span className="text-[12.5px] text-faint">{f.submissions ?? 0} entr{f.submissions === 1 ? "y" : "ies"}</span>
+                      <span className="text-[13.5px] text-faint">{f.submissions ?? 0} entr{f.submissions === 1 ? "y" : "ies"}</span>
                       <div className="ml-auto flex gap-1">
-                        <Link href={`/f/${f.id}`} target="_blank" className="h-8 px-2.5 rounded-lg text-[13px] text-ink-2 inline-flex items-center gap-1.5 hover:bg-paper"><ExternalLink className="size-3.5" /> Open</Link>
+                        <Link href={`/f/${f.id}`} target="_blank" className="h-8 px-2.5 rounded-lg text-[14px] text-ink-2 inline-flex items-center gap-1.5 hover:bg-paper"><ExternalLink className="size-3.5" /> Open</Link>
                         <form action={toggleForm.bind(null, crm.id, f.id)}><Submit variant="ghost">{f.enabled ? <><Pause className="size-3.5" /> Pause</> : <><Play className="size-3.5" /> Turn on</>}</Submit></form>
                         <form action={deleteForm.bind(null, crm.id, f.id)}><Submit variant="ghost" confirm={{ title: `Delete “${f.title}”?`, body: "Websites showing this form will show “not found”. Records it already created stay.", confirmLabel: "Delete" }}><Trash2 className="size-3.5" /> Delete</Submit></form>
                       </div>
@@ -56,14 +56,14 @@ export default async function Forms({ params }: { params: Promise<{ id: string }
         {modules.length > 0 && (
           <section className="card p-6">
             <h2 className="font-semibold">New form</h2>
-            <p className="text-sm text-muted mt-1 mb-5">Share the link or paste the embed code into your website.</p>
+            <p className="text-[14.5px] text-muted mt-1 mb-5">Share the link or paste the embed code into your website.</p>
             <ActionForm action={createForm} hidden={{ crmId: crm.id }} submit="Create form">
               <FormBuilderFields modules={modules} team={team} me={user.email.toLowerCase()} />
             </ActionForm>
           </section>
         )}
       </div>
-      <aside className="card p-5 text-sm text-ink-2 space-y-3">
+      <aside className="card p-5 text-[14.5px] text-ink-2 space-y-3">
         <div className="font-semibold text-ink flex items-center gap-2"><FileInput className="size-4 text-brand" /> How forms work</div>
         <p>Each entry creates a record and notifies the person you pick. Automations and webhooks run as if a teammate added it.</p>
         <p>If the email or phone is already in the CRM, the entry is added as a note on that record instead of creating a duplicate.</p>
