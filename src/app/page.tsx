@@ -47,16 +47,18 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       {deleted && <p role="status" className="bg-[#ddf5e8] text-[#0a5c40] text-[15px] text-center px-4 py-3">Your account was deleted and you&rsquo;ve been signed out. Thanks for trying BeyonCRM.</p>}
 
       <SiteNav signedIn={!!user} />
-      <div className="overflow-x-clip bg-[linear-gradient(180deg,#b9c8fb,#dde6fc_56%,#edf2fd_82%,#fff)] pt-[84px] sm:pt-[108px] lg:pt-[120px] pb-4 sm:pb-10 lg:pb-7">
+      <div className="relative isolate overflow-clip bg-[linear-gradient(180deg,#afc0fd,#b3c3fc_52%,#c6d5fc_70%,#d3e0fd)] pt-[84px] sm:pt-[108px] lg:pt-[120px] pb-4 sm:pb-10 lg:pb-7">
         <div className={clsx(wrap, "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:min-h-[min(700px,calc(100svh-148px))]")}>
           <main id="main" className="relative z-10 text-center lg:text-left">
-            <h1 className="arrive text-home pt-8 lg:pt-0 text-[min(8.7vw,54px)] max-sm:leading-[1.12] sm:text-[60px] lg:text-[55px] xl:text-[68px] leading-[1.06] tracking-[-0.052em] whitespace-nowrap">Describe your business. <br /><span className="text-[#2f4fe0]">Get the CRM it needs.</span></h1>
-            <p className="arrive [--wait:50ms] mt-3 sm:mt-5 mx-auto lg:mx-0 max-w-[480px] xl:max-w-[540px] text-[17px] sm:text-[20px] xl:text-[22px] leading-[1.42] tracking-[-0.01em] text-ink-2 text-balance">Type one sentence and try it. <span className="max-sm:hidden">Your CRM is ready to use on your laptop and phone.</span></p>
+            <h1 className="arrive text-home pt-8 lg:pt-0 text-[min(8.7vw,54px)] max-sm:leading-[1.12] sm:text-[60px] lg:text-[55px] xl:text-[68px] leading-[1.06] tracking-[-0.052em] whitespace-nowrap">Describe your business. <br /><span className="text-[#2443d6]">Get the CRM it needs.</span></h1>
+            <p className="arrive [--wait:50ms] mt-3 sm:mt-5 mx-auto lg:mx-0 max-w-[480px] xl:max-w-[540px] text-[17px] sm:text-[20px] xl:text-[22px] leading-[1.42] tracking-[-0.01em] text-[#263468] text-balance">Type one sentence and try it. <span className="max-sm:hidden">Your CRM is ready to use on your laptop and phone.</span></p>
             <div className="arrive [--wait:100ms] mt-5 sm:mt-[30px] max-w-[600px] lg:max-w-[560px] xl:max-w-[680px] mx-auto lg:mx-0"><SitePrompt signedIn={!!user} /></div>
           </main>
           {/* The picture has soft, empty edges: these offsets line the stands up with the menu bar and the middle of the text. On phones it is a little wider than the screen. */}
-          <div className="arrive [--wait:200ms] max-sm:w-[112.8vw] max-sm:ml-[calc(50%-56.4vw)] sm:max-lg:mt-4 lg:-ml-[34px] lg:-mr-2.5 lg:translate-y-[6.2%]"><SiteDevices india={india} className="block w-full h-auto select-none" /></div>
+          <div className="max-sm:w-[112.8vw] max-sm:ml-[calc(50%-56.4vw)] sm:max-lg:mt-4 lg:-ml-[34px] lg:-mr-2.5 lg:translate-y-[6.2%]"><SiteDevices india={india} /></div>
         </div>
+        {/* The floor fades into the white page below. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 sm:h-24 bg-[linear-gradient(transparent,#fff)]" />
       </div>
 
       <section id="how" className={clsx(wrap, "scroll-mt-24 pt-10 lg:pt-14")}>
