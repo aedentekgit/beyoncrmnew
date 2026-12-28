@@ -50,7 +50,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <div className="overflow-x-clip bg-[linear-gradient(180deg,transparent_78%,#fff),radial-gradient(70%_760px_at_50%_0%,#b5c5ff,#dde5ff_72%,#eaf0ff)] pt-[84px] sm:pt-[108px] pb-14 lg:pb-20">
         <div className={wrap}>
           <main id="main" className="text-center">
-            <h1 className="arrive text-home pt-9 sm:pt-8 text-[42px] sm:text-[60px] lg:text-[76px] leading-[1.03] tracking-[-0.055em] text-balance">Describe your business. <br className="max-sm:hidden" />Get the CRM it needs.</h1>
+            <h1 className="arrive text-home pt-9 sm:pt-8 text-[min(8.8vw,54px)] max-sm:leading-[1.12] sm:text-[60px] lg:text-[76px] leading-[1.03] tracking-[-0.055em] text-balance">Describe your business. <br /><span className="text-[#2f4fe0]">Get the CRM it needs.</span></h1>
             <div className="arrive [--wait:80ms] mt-7 sm:mt-9 max-w-[800px] mx-auto"><SitePrompt signedIn={!!user} /></div>
           </main>
           <div className="arrive [--wait:200ms] mt-10 sm:mt-14 lg:mt-[68px]"><SiteDevices india={india} /></div>
