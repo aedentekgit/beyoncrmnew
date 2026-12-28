@@ -8,6 +8,9 @@ import { STARTERS } from "./prompt-bar";
 /** Examples to start from, beside the box on tablets and computers. */
 const EXAMPLES = ([["Clinic", Stethoscope], ["Real estate", House], ["Coaching", GraduationCap]] as const).map(([name, icon]) => ({ name, Icon: icon, text: STARTERS.find(([n]) => n === name)![1] }));
 
+/** Sent by the business cards further down the page, with the example to write in the box, or nothing to only come back to it. */
+export const TRY_EXAMPLE = "site:try-example";
+
 /** The box on the home page. What a visitor types travels through sign-up to the builder, so nothing is typed twice. */
 export function SitePrompt({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
@@ -17,6 +20,17 @@ export function SitePrompt({ signedIn }: { signedIn: boolean }) {
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { const a = area.current; if (a) { a.style.height = "auto"; a.style.height = `${a.scrollHeight}px`; } }, [text]);
   const write = (t: string) => { setText(t); setShort(false); };
+  useEffect(() => {
+    const tryIt = (e: Event) => {
+      const { detail } = e as CustomEvent<string>;
+      if (detail) write(detail);
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      // On touch screens the keyboard would cover the button, so there the cursor goes in only when there's something to write.
+      if (!detail || matchMedia("(pointer: fine)").matches) area.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(TRY_EXAMPLE, tryIt);
+    return () => window.removeEventListener(TRY_EXAMPLE, tryIt);
+  }, []);
   const build = () => {
     const q = text.trim();
     if (q.length < 12) { setShort(true); area.current?.focus(); return; }

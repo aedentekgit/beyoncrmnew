@@ -119,9 +119,7 @@ html:has(.site) { --sb-page: #e2e9ff; background: #e2e9ff; }
 /* The public home page: the dashboard's typeface and text colours on white. */
 .site { --color-ink: #10193f; --color-ink-2: #33406f; --color-muted: #55608a; --sb: #bfcdfa; font-family: "Onest Variable", var(--font-geist-sans), system-ui, sans-serif; font-feature-settings: normal; line-height: 1.5; overflow-x: clip; }
 .site :is(h1, h2, h3) { font-weight: 500; }
-/* On phones the closing section is a rounded blue card. */
-@media (max-width: 639.98px) { .site .site-end { padding: 56px 18px 32px; border-radius: 30px; text-align: center; background: radial-gradient(110% 80% at 50% 0%, #2b3d96 0%, #131d4f 62%); } }
-.site .bg-home :focus-visible { outline-color: var(--color-home-accent); }
+.site :is(.bg-home, .site-night) :focus-visible { outline-color: var(--color-home-accent); }
 @media (prefers-reduced-motion: no-preference) { html:has(.site) { scroll-behavior: smooth; } }
 /* A CRM as its team sees it: the same shapes, tinted with the customer's one colour (--crm, set inline). */
 .day.crm, .crm-look {
