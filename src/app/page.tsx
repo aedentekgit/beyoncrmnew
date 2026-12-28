@@ -47,13 +47,15 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       {deleted && <p role="status" className="bg-[#ddf5e8] text-[#0a5c40] text-[15px] text-center px-4 py-3">Your account was deleted and you&rsquo;ve been signed out. Thanks for trying BeyonCRM.</p>}
 
       <SiteNav signedIn={!!user} />
-      <div className="overflow-x-clip bg-[linear-gradient(180deg,transparent_78%,#fff),radial-gradient(70%_760px_at_50%_0%,#b5c5ff,#dde5ff_72%,#eaf0ff)] pt-[84px] sm:pt-[108px] pb-14 lg:pb-20">
-        <div className={wrap}>
-          <main id="main" className="text-center">
-            <h1 className="arrive text-home pt-9 sm:pt-8 text-[min(8.8vw,54px)] max-sm:leading-[1.12] sm:text-[60px] lg:text-[76px] leading-[1.03] tracking-[-0.055em] text-balance">Describe your business. <br /><span className="text-[#2f4fe0]">Get the CRM it needs.</span></h1>
-            <div className="arrive [--wait:80ms] mt-7 sm:mt-9 max-w-[800px] mx-auto"><SitePrompt signedIn={!!user} /></div>
+      <div className="overflow-x-clip bg-[linear-gradient(180deg,#b9c8fb,#dde6fc_56%,#edf2fd_82%,#fff)] pt-[84px] sm:pt-[108px] lg:pt-[120px] pb-4 sm:pb-10 lg:pb-7">
+        <div className={clsx(wrap, "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-center lg:min-h-[min(700px,calc(100svh-148px))]")}>
+          <main id="main" className="relative z-10 text-center lg:text-left">
+            <h1 className="arrive text-home pt-8 lg:pt-0 text-[min(8.7vw,54px)] max-sm:leading-[1.12] sm:text-[60px] lg:text-[55px] xl:text-[68px] leading-[1.06] tracking-[-0.052em] whitespace-nowrap">Describe your business. <br /><span className="text-[#2f4fe0]">Get the CRM it needs.</span></h1>
+            <p className="arrive [--wait:50ms] mt-3 sm:mt-5 mx-auto lg:mx-0 max-w-[480px] xl:max-w-[540px] text-[17px] sm:text-[20px] xl:text-[22px] leading-[1.42] tracking-[-0.01em] text-ink-2 text-balance">Type one sentence and try it. <span className="max-sm:hidden">Your CRM is ready to use on your laptop and phone.</span></p>
+            <div className="arrive [--wait:100ms] mt-5 sm:mt-[30px] max-w-[600px] lg:max-w-[560px] xl:max-w-[680px] mx-auto lg:mx-0"><SitePrompt signedIn={!!user} /></div>
           </main>
-          <div className="arrive [--wait:200ms] mt-10 sm:mt-14 lg:mt-[68px]"><SiteDevices india={india} /></div>
+          {/* The picture has soft, empty edges: these offsets line the stands up with the menu bar and the middle of the text. On phones it is a little wider than the screen. */}
+          <div className="arrive [--wait:200ms] max-sm:w-[112.8vw] max-sm:ml-[calc(50%-56.4vw)] sm:max-lg:mt-4 lg:-ml-[34px] lg:-mr-2.5 lg:translate-y-[6.2%]"><SiteDevices india={india} className="block w-full h-auto select-none" /></div>
         </div>
       </div>
 
