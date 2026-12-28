@@ -2,6 +2,7 @@ import { Fingerprint, KeyRound, LogOut, MonitorSmartphone } from "lucide-react";
 import { currentSession, requireUser } from "@/lib/auth";
 import { userLocale } from "@/lib/crm";
 import { read } from "@/lib/db";
+import { device } from "@/lib/device";
 import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/form";
@@ -13,13 +14,6 @@ import { changePassword } from "../actions";
 import { PasswordInput } from "@/components/password-input";
 
 export const metadata = { title: "Password & security" };
-
-function device(ua?: string) {
-  if (!ua) return "Unknown device";
-  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
-  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : /curl|node/i.test(ua) ? "Script" : "Browser";
-  return os ? `${browser} on ${os}` : browser;
-}
 
 export default async function Security() {
   const user = await requireUser("/app/settings/security");

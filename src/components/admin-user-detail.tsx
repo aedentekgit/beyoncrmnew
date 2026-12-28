@@ -1,16 +1,18 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowUpRight } from "lucide-react";
-import { confirmUserEmail, deleteUserAccount, resetUserMfa, sendPasswordLink, signOutUser, suspendUser, suspendUserNow, unsuspendUser, updateUserAccount } from "@/app/admin/actions";
+import { ArrowUpRight, Monitor, Smartphone } from "lucide-react";
+import { confirmUserEmail, deleteUserAccount, resetUserMfa, sendPasswordLink, signOutDevice, signOutUser, suspendUser, suspendUserNow, unsuspendUser, updateUserAccount } from "@/app/admin/actions";
 import { actionLabel } from "@/lib/action-label";
 import { adminTime } from "@/lib/admin";
 import { read } from "@/lib/db";
+import { device, isHandheld } from "@/lib/device";
 import { hasSubscription, memberMatches } from "@/lib/saas-core";
 import type { User } from "@/lib/types";
 import { Chip, DetailColumns, inlineForm, Letter } from "./admin-ui";
 import { crmState } from "./admin-crm-detail";
 import { RowMenu } from "./admin-row-menu";
-import { ActionForm } from "./form";
+import { ago } from "./crm-card";
+import { ActionForm, Submit } from "./form";
 import { Notice } from "./ui";
 
 /** What "more" offers for an account, in its row and in its details. */
@@ -44,7 +46,7 @@ export function UserChips({ user: u }: { user: User }) {
 export function UserDetail({ user: u, page, problem }: { user: User; page?: boolean; problem?: string }) {
   const db = read();
   const crms = [...db.crms.filter((c) => c.ownerId === u.id).map((c) => ({ c, role: "Owner" })), ...db.crms.flatMap((c) => c.members.filter((m) => memberMatches(m, u)).map((m) => ({ c, role: m.role })))];
-  const sessions = db.sessions.filter((s) => s.userId === u.id && new Date(s.expiresAt) > new Date()).length;
+  const devices = db.sessions.filter((s) => s.userId === u.id && new Date(s.expiresAt) > new Date()).sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt)), sessions = devices.length;
   const events = db.audit.filter((e) => e.actor === u.email).slice(-8).reverse();
   const h = "text-[15.5px] font-medium tracking-[-0.01em] mb-3";
   const Title = page ? "h1" : "h2";
@@ -84,6 +86,23 @@ export function UserDetail({ user: u, page, problem }: { user: User; page?: bool
           )}
         </section>
         <section className="order-3">
+          <h3 className={h}>Signed in on {sessions > 0 && <span className="font-normal text-[#55608a]">{sessions} device{sessions === 1 ? "" : "s"}</span>}</h3>
+          {sessions === 0 ? <p className="text-[14px] text-[#55608a]">Not signed in anywhere.</p> : (
+            <ul>
+              {devices.map((s) => {
+                const I = isHandheld(s.userAgent) ? Smartphone : Monitor;
+                return (
+                  <li key={s.id} className="flex items-center gap-3 py-2.5 border-t border-[#e3e9fb] first:border-0 first:pt-0">
+                    <span aria-hidden className="size-9 shrink-0 rounded-[12px] bg-[#e4ebff] text-home-link grid place-items-center"><I className="size-[18px]" /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-medium">{device(s.userAgent)}</span><span className="block text-[13px] text-[#55608a]">Active {ago(s.lastSeenAt)}{s.ip && <>, <span className="inline-block">IP {s.ip}</span></>}</span><span className="block text-[13px] text-[#55608a]">Signed in <span className="inline-block">{adminTime(s.createdAt).full}</span></span></span>
+                    <form action={signOutDevice.bind(null, u.id, s.id)} className="shrink-0"><Submit variant="secondary" confirm={{ title: `Sign ${u.name} out of ${device(s.userAgent)}?`, body: "They'll need their password to sign in there again. Their other devices stay signed in.", confirmLabel: "Sign out" }}>Sign out</Submit></form>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        <section className="order-3">
           <h3 className={h}>Latest activity</h3>
           {events.length === 0 ? <p className="text-[14px] text-[#55608a]">Nothing recorded.</p> : (
             <ul className="space-y-2.5 text-[14px]">{events.map((e) => <li key={e.id} className="flex gap-3" title={e.action}><span className="flex-1 min-w-0 truncate">{actionLabel(e.action)}</span><span className="text-[#55608a] shrink-0 tabular-nums">{adminTime(e.at).full}</span></li>)}</ul>
@@ -109,7 +128,7 @@ export function UserDetail({ user: u, page, problem }: { user: User; page?: bool
           </section>
         )}
         </>} />
-      <p className="mt-8 text-[13px] text-[#55608a]">Signed up {adminTime(u.createdAt).full}. {sessions ? `Signed in on ${sessions} device${sessions === 1 ? "" : "s"}.` : "Not signed in anywhere."}</p>
+      <p className="mt-8 text-[13px] text-[#55608a]">Signed up {adminTime(u.createdAt).full}.</p>
     </div>
   );
 }

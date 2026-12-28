@@ -11,6 +11,7 @@ import { issueToken } from "@/lib/auth";
 import { backupNow, restoreBackup } from "@/lib/backups";
 import { endSubscription } from "@/lib/billing";
 import { hashPassword, randomToken } from "@/lib/crypto";
+import { device } from "@/lib/device";
 import { config, saveSetting, SETTINGS, settingDef, type SettingGroup, type SettingKey } from "@/lib/config";
 import { id, mutate, now, read } from "@/lib/db";
 import { appUrl, sendMail } from "@/lib/mail";
@@ -300,6 +301,17 @@ export async function signOutUser(userId: string): Promise<void> {
   let n = 0;
   await mutate((db) => { const before = db.sessions.length; db.sessions = db.sessions.filter((s) => s.userId !== userId); n = before - db.sessions.length; });
   await adminAudit(admin, "user.signed_out", user.email, { sessions: n });
+  refresh();
+}
+
+/** Ends one sign-in, e.g. on a lost phone. The account's other devices stay signed in. */
+export async function signOutDevice(userId: string, sessionId: string): Promise<void> {
+  const { admin, user } = await targetUser(userId);
+  const s = read().sessions.find((x) => x.id === sessionId && x.userId === userId);
+  if (s) {
+    await mutate((db) => void (db.sessions = db.sessions.filter((x) => x.id !== sessionId)));
+    await adminAudit(admin, "user.signed_out", user.email, { sessions: 1, device: device(s.userAgent) });
+  }
   refresh();
 }
 
